@@ -1,0 +1,9 @@
+# qtype_gear
+
+A Moodle question type: the student sees a GEAR 3D model and answers by clicking the right part ("click the connecting
+rod", "which part is the aorta"). The teacher chooses a model (library of mod_gear or a glTF file of this site) and
+lists the names of the right parts; in the editing form the model is shown and a click on a part adds its name.
+The answer is checked on the server, the attempt can be reviewed with the chosen part highlighted.
+
+Requires filter_gear and mod_gear 4.5.0 or later. Works in quizzes, lessons and every other place that uses the
+question engine.

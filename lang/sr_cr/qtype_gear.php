@@ -1,0 +1,53 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Language strings for qtype_gear.
+ *
+ * @package    qtype_gear
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+$string['chosenpart'] = 'Изабрани део:';
+$string['clip'] = 'Анимациони клип';
+$string['correctparts'] = 'Тачан део: {$a}';
+$string['correctparts_label'] = 'Тачни делови';
+$string['correctparts_label_help'] = 'Имена делова који су тачан одговор, по једно у реду. Кликните на део у прегледу да додате његово име. Велика и мала слова нису битна.';
+$string['error_model'] = 'Користите library:datoteka.glb из библиотеке или .glb односно .gltf датотеку овог сајта.';
+$string['error_noparts'] = 'Унесите бар један тачан део.';
+$string['gearheader'] = 'Модел и тачни делови';
+$string['model'] = 'Извор модела';
+$string['model_dc_motor'] = 'Мотор једносмерне струје';
+$string['model_engine_4stroke'] = 'Четворотактни мотор';
+$string['model_help'] = 'library:datoteka.glb за модел из мод_геар, или адреса .glb или .gltf датотеке на овом сајту.';
+$string['model_human_heart'] = 'Људско срце';
+$string['model_mechanical_gearbox'] = 'Механички мењач';
+$string['model_nacl_crystal'] = 'Кристал натријум-хлорида';
+$string['model_plant_cell'] = 'Биљна ћелија';
+$string['model_solar_system'] = 'Сунчев систем';
+$string['model_water_molecule'] = 'Молекул воде';
+$string['modelpick'] = 'Модел из библиотеке';
+$string['nopick'] = 'још ништа';
+$string['pleasepick'] = 'Кликните на део модела.';
+$string['pluginname'] = 'GEAR 3Д погоди део';
+$string['pluginname_help'] = 'Ученик одговара кликом на део 3Д модела.';
+$string['pluginnameadding'] = 'Додавање GEAR 3Д питања погоди део';
+$string['pluginnameediting'] = 'Уређивање GEAR 3Д питања погоди део';
+$string['pluginnamesummary'] = 'Ученик одговара кликом на прави део GEAR 3Д модела.';
+$string['preview'] = 'Преглед';
+$string['preview_help'] = 'Кликните на део да додате његово име на списак тачних делова.';
+$string['privacy:metadata'] = 'GEAR тип питања не чува никакве личне податке; покушаје чува механизам питања.';

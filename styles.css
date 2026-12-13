@@ -1,0 +1,9 @@
+.qtype-gear-viewer,
+.qtype-gear-editpreview {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background: #1a1a2e;
+}

@@ -1,0 +1,90 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * GEAR pick-a-part question renderer.
+ *
+ * @package    qtype_gear
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Renders a GEAR question: the question text, the 3D model and the chosen part.
+ *
+ * @package    qtype_gear
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class qtype_gear_renderer extends qtype_renderer {
+    /**
+     * The question text, the model and the field that holds the chosen part.
+     *
+     * @param question_attempt $qa
+     * @param question_display_options $options
+     * @return string
+     */
+    public function formulation_and_controls(question_attempt $qa, question_display_options $options): string {
+        $question = $qa->get_question();
+        $response = $qa->get_last_qt_data();
+        $answer = trim($response['answer'] ?? '');
+        $inputname = $qa->get_qt_field_name('answer');
+        $viewerid = $qa->get_qt_field_name('viewer');
+        $labelid = $qa->get_qt_field_name('chosen');
+
+        $output = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
+        $output .= html_writer::div('', 'qtype-gear-viewer', ['id' => $viewerid, 'style' => 'height: 360px']);
+        $output .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $inputname, 'value' => $answer]);
+
+        $chosen = html_writer::span(
+            $answer === '' ? get_string('nopick', 'qtype_gear') : s($answer),
+            'qtype-gear-chosen fw-bold',
+            ['id' => $labelid, 'aria-live' => 'polite']
+        );
+        $feedback = '';
+        if ($options->correctness && $answer !== '') {
+            $fraction = $question->grade_response($response)[0];
+            $feedback = ' ' . $this->feedback_image($fraction);
+        }
+        $output .= html_writer::div(get_string('chosenpart', 'qtype_gear') . ' ' . $chosen . $feedback, 'ablock mt-2');
+        if ($qa->get_state() == question_state::$invalid) {
+            $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
+        }
+
+        $this->page->requires->js_call_amd('qtype_gear/pick', 'init', [[
+            'viewer' => $viewerid,
+            'input' => $inputname,
+            'label' => $labelid,
+            'source' => $question->model,
+            'clip' => (string) $question->clip,
+            'readonly' => (bool) $options->readonly,
+            'selected' => $answer,
+            'none' => get_string('nopick', 'qtype_gear'),
+        ]]);
+        return $output;
+    }
+
+    /**
+     * The right answer in the review.
+     *
+     * @param question_attempt $qa
+     * @return string
+     */
+    public function correct_response(question_attempt $qa): string {
+        $question = $qa->get_question();
+        return get_string('correctparts', 'qtype_gear', s($question->get_right_answer_summary()));
+    }
+}

@@ -1,0 +1,53 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Language strings for qtype_gear.
+ *
+ * @package    qtype_gear
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+$string['chosenpart'] = 'Chosen part:';
+$string['clip'] = 'Animation clip';
+$string['correctparts'] = 'The right part: {$a}';
+$string['correctparts_label'] = 'Right parts';
+$string['correctparts_label_help'] = 'The names of the parts that are the right answer, one per line. Click a part in the preview to add its name. Case does not matter.';
+$string['error_model'] = 'Use library:file.glb of the library, or a .glb or .gltf file of this site.';
+$string['error_noparts'] = 'Enter at least one right part.';
+$string['gearheader'] = 'Model and right parts';
+$string['model'] = 'Model source';
+$string['model_dc_motor'] = 'DC motor';
+$string['model_engine_4stroke'] = '4-stroke engine';
+$string['model_help'] = 'library:file.glb for a model of mod_gear, or the address of a .glb or .gltf file on this site.';
+$string['model_human_heart'] = 'Human heart';
+$string['model_mechanical_gearbox'] = 'Mechanical gearbox';
+$string['model_nacl_crystal'] = 'Sodium chloride crystal';
+$string['model_plant_cell'] = 'Plant cell';
+$string['model_solar_system'] = 'Solar system';
+$string['model_water_molecule'] = 'Water molecule';
+$string['modelpick'] = 'Library model';
+$string['nopick'] = 'nothing yet';
+$string['pleasepick'] = 'Click a part of the model.';
+$string['pluginname'] = 'GEAR 3D pick a part';
+$string['pluginname_help'] = 'The student answers by clicking a part of a 3D model.';
+$string['pluginnameadding'] = 'Adding a GEAR 3D pick-a-part question';
+$string['pluginnameediting'] = 'Editing a GEAR 3D pick-a-part question';
+$string['pluginnamesummary'] = 'The student answers by clicking the right part of a GEAR 3D model.';
+$string['preview'] = 'Preview';
+$string['preview_help'] = 'Click a part to add its name to the list of right parts.';
+$string['privacy:metadata'] = 'The GEAR question type does not store any personal data; attempts are stored by the question engine.';

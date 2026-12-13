@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/gear/db" VERSION="20261213" COMMENT="XMLDB file for Moodle question/type/gear"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_gear_options" COMMENT="Options for GEAR pick-a-part questions">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="model" TYPE="char" LENGTH="255" NOTNULL="true" DEFAULT="library:mechanical_gearbox.glb" SEQUENCE="false" COMMENT="library:file.glb or a glTF URL of this site"/>
+        <FIELD NAME="clip" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Animation clip to play"/>
+        <FIELD NAME="correctparts" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Names of the right parts, one per line"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="question" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>
