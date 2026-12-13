@@ -1,1 +1,38 @@
-<p>A question type where the student answers by clicking a part of a GEAR 3D model. Requires mod_gear 4.5.0 or later.</p>
+<p>A Moodle question type where the student answers by clicking the right part of a 3D model: "click the connecting rod", "which part is the aorta". It works in quizzes and everywhere else the question engine is used, and the answer is checked on the server.</p>
+<div>
+<a href="https://github.com/blagojevicboban/moodle-qtype_gear/actions/workflows/ci.yml" target="_blank" rel="noreferrer noopener"><img src="https://github.com/blagojevicboban/moodle-qtype_gear/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
+<a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
+<a href="https://github.com/blagojevicboban/moodle-qtype_gear" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
+</div>
+<p><strong>What's new in 0.1.0</strong></p>
+<ul>
+<li><strong>First release:</strong> the pick-a-part question with a live preview in the editing form.</li>
+</ul>
+<p><strong>Core capabilities</strong></p>
+<ul>
+<li><strong>Click a part:</strong> the model is shown in the question, the chosen part is highlighted and its name is shown below the model.</li>
+<li><strong>Easy to author:</strong> in the editing form the model is shown, and a click on a part adds its name to the list of right parts. Several names can be right, and case does not matter.</li>
+<li><strong>Library or your own file:</strong> one of the eight GEAR models, or a glTF file of your site, with an optional animation.</li>
+<li><strong>Graded on the server:</strong> the review shows the chosen part and the right one, and the usual feedback, hints and multiple tries work.</li>
+<li><strong>Backup and restore:</strong> all settings are in the course backup. Languages: English, Serbian Latin and Serbian Cyrillic.</li>
+</ul>
+<p><strong>The GEAR plugins</strong></p>
+<ul>
+<li><strong>GEAR (mod_gear):</strong> the activity with hotspots, quizzes, guided tours, collaboration and AR/VR. It also holds the shared viewer.</li>
+<li><strong>GEAR 3D model filter (filter_gear):</strong> shows a 3D model in any page, book, lesson or label.</li>
+<li><strong>GEAR for TinyMCE (tiny_gear):</strong> an editor button to insert a model.</li>
+<li><strong>GEAR pick a part (qtype_gear):</strong> quiz questions answered by clicking a part of a model.</li>
+</ul>
+<p><strong>Requirements</strong></p>
+<ul>
+<li>Moodle 4.5 to 5.3.</li>
+<li>GEAR (mod_gear) 4.5.0 or later.</li>
+<li>The GEAR 3D model filter (filter_gear), which holds the viewer code the question uses.</li>
+<li>No external server or browser plugin required.</li>
+</ul>
+<p><strong>Links</strong></p>
+<ul>
+<li><a href="https://github.com/blagojevicboban/moodle-qtype_gear">Source code and README</a></li>
+<li><a href="https://github.com/blagojevicboban/moodle-qtype_gear/issues">Issue tracker</a></li>
+<li><a href="https://demo.codelabedu.com">Live demo</a></li>
+</ul>
