@@ -45,6 +45,40 @@ class qtype_gear extends question_type {
     }
 
     /**
+     * Save the question options and the hints.
+     *
+     * @param object $question
+     */
+    public function save_question_options($question) {
+        parent::save_question_options($question);
+        $this->save_hints($question);
+    }
+
+    /**
+     * Import a question from Moodle XML.
+     *
+     * The method of the base class reads no hints and expects answers, which this type does not have.
+     *
+     * @param array $data
+     * @param object $question
+     * @param qformat_xml $format
+     * @param mixed $extra
+     * @return object|bool the question, or false when it is of another type
+     */
+    public function import_from_xml($data, $question, qformat_xml $format, $extra = null) {
+        if (($data['@']['type'] ?? '') !== $this->name()) {
+            return false;
+        }
+        $imported = $format->import_headers($data);
+        $imported->qtype = $this->name();
+        foreach (['model', 'clip', 'correctparts'] as $field) {
+            $imported->$field = $format->getpath($data, ['#', $field, 0, '#'], '');
+        }
+        $format->import_hints($imported, $data, false, false, $format->get_format($imported->questiontextformat));
+        return $imported;
+    }
+
+    /**
      * Whether a model source is allowed: a library file of mod_gear or a glTF file of this site.
      *
      * @param string $source
@@ -81,5 +115,28 @@ class qtype_gear extends question_type {
         }
         $responses[null] = question_possible_response::no_response();
         return [$questiondata->id => $responses];
+    }
+
+    /**
+     * Move the files of the question to another context.
+     *
+     * @param int $questionid question id
+     * @param int $oldcontextid old context id
+     * @param int $newcontextid new context id
+     */
+    public function move_files($questionid, $oldcontextid, $newcontextid) {
+        parent::move_files($questionid, $oldcontextid, $newcontextid);
+        $this->move_files_in_hints($questionid, $oldcontextid, $newcontextid);
+    }
+
+    /**
+     * Delete the files of the question.
+     *
+     * @param int $questionid question id
+     * @param int $contextid context id
+     */
+    protected function delete_files($questionid, $contextid) {
+        parent::delete_files($questionid, $contextid);
+        $this->delete_files_in_hints($questionid, $contextid);
     }
 }
