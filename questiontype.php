@@ -45,13 +45,71 @@ class qtype_gear extends question_type {
     }
 
     /**
-     * Save the question options and the hints.
+     * The combined feedback fields of qtype_gear_options, kept apart from the extra question fields, because the
+     * form sends the texts as editor arrays.
+     */
+    const FEEDBACK_FIELDS = [
+        'correctfeedback', 'correctfeedbackformat',
+        'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
+        'incorrectfeedback', 'incorrectfeedbackformat',
+    ];
+
+    /**
+     * Save the question options, the combined feedback and the hints.
      *
      * @param object $question
      */
     public function save_question_options($question) {
+        global $DB;
         parent::save_question_options($question);
+        $options = $DB->get_record('qtype_gear_options', ['questionid' => $question->id], '*', MUST_EXIST);
+        $options = $this->save_combined_feedback_helper($options, $question, $question->context, false);
+        $DB->update_record('qtype_gear_options', $options);
         $this->save_hints($question);
+    }
+
+    /**
+     * Load the options, with the combined feedback.
+     *
+     * @param object $question
+     * @return bool
+     */
+    public function get_question_options($question) {
+        global $DB;
+        parent::get_question_options($question);
+        $record = $DB->get_record('qtype_gear_options', ['questionid' => $question->id]);
+        foreach (self::FEEDBACK_FIELDS as $field) {
+            $default = substr($field, -6) === 'format' ? FORMAT_HTML : '';
+            $question->options->$field = $record->$field ?? $default;
+        }
+        return true;
+    }
+
+    /**
+     * Populate question instance fields from question data.
+     *
+     * @param question_definition $question
+     * @param object $questiondata
+     */
+    protected function initialise_question_instance(question_definition $question, $questiondata) {
+        parent::initialise_question_instance($question, $questiondata);
+        $this->initialise_combined_feedback($question, $questiondata);
+    }
+
+    /**
+     * Export a question to Moodle XML.
+     *
+     * @param object $question
+     * @param qformat_xml $format
+     * @param mixed $extra
+     * @return string
+     */
+    public function export_to_xml($question, qformat_xml $format, $extra = null) {
+        $xml = '';
+        foreach (['model', 'clip', 'correctparts'] as $field) {
+            $xml .= "    <{$field}>" . $format->xml_escape($question->options->$field ?? '') . "</{$field}>\n";
+        }
+        return $xml . $format->write_combined_feedback($question->options, $question->id, $question->contextid);
     }
 
     /**
@@ -74,6 +132,7 @@ class qtype_gear extends question_type {
         foreach (['model', 'clip', 'correctparts'] as $field) {
             $imported->$field = $format->getpath($data, ['#', $field, 0, '#'], '');
         }
+        $format->import_combined_feedback($imported, $data, false);
         $format->import_hints($imported, $data, false, false, $format->get_format($imported->questiontextformat));
         return $imported;
     }
@@ -126,6 +185,7 @@ class qtype_gear extends question_type {
      */
     public function move_files($questionid, $oldcontextid, $newcontextid) {
         parent::move_files($questionid, $oldcontextid, $newcontextid);
+        $this->move_files_in_combined_feedback($questionid, $oldcontextid, $newcontextid);
         $this->move_files_in_hints($questionid, $oldcontextid, $newcontextid);
     }
 
@@ -137,6 +197,7 @@ class qtype_gear extends question_type {
      */
     protected function delete_files($questionid, $contextid) {
         parent::delete_files($questionid, $contextid);
+        $this->delete_files_in_combined_feedback($questionid, $contextid);
         $this->delete_files_in_hints($questionid, $contextid);
     }
 }

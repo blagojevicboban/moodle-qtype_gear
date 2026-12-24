@@ -29,7 +29,7 @@
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class qtype_gear_renderer extends qtype_renderer {
+class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
     /**
      * The question text, the model and the field that holds the chosen part.
      *
@@ -86,5 +86,15 @@ class qtype_gear_renderer extends qtype_renderer {
     public function correct_response(question_attempt $qa): string {
         $question = $qa->get_question();
         return get_string('correctparts', 'qtype_gear', s($question->get_right_answer_summary()));
+    }
+
+    /**
+     * The combined feedback for the response.
+     *
+     * @param question_attempt $qa
+     * @return string
+     */
+    public function specific_feedback(question_attempt $qa): string {
+        return $this->combined_feedback($qa);
     }
 }

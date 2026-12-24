@@ -65,4 +65,14 @@ class restore_qtype_gear_plugin extends restore_qtype_plugin {
     protected function define_excluded_identity_hash_fields(): array {
         return ['/options/id', '/options/questionid'];
     }
+
+    /**
+     * Links in the combined feedback to decode on restore.
+     *
+     * @return restore_decode_content[]
+     */
+    public static function define_decode_contents() {
+        $fields = ['correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'];
+        return [new restore_decode_content('qtype_gear_options', $fields, 'qtype_gear_options')];
+    }
 }

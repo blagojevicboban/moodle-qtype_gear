@@ -34,6 +34,24 @@ require_once($CFG->dirroot . '/question/type/questionbase.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_gear_question extends question_graded_automatically {
+    /** @var string Feedback for a right response. */
+    public $correctfeedback = '';
+
+    /** @var int Format of the feedback for a right response. */
+    public $correctfeedbackformat = FORMAT_HTML;
+
+    /** @var string Feedback for a partly right response. */
+    public $partiallycorrectfeedback = '';
+
+    /** @var int Format of the feedback for a partly right response. */
+    public $partiallycorrectfeedbackformat = FORMAT_HTML;
+
+    /** @var string Feedback for a wrong response. */
+    public $incorrectfeedback = '';
+
+    /** @var int Format of the feedback for a wrong response. */
+    public $incorrectfeedbackformat = FORMAT_HTML;
+
     /** @var string library:file.glb or a glTF URL of this site. */
     public $model = '';
 
@@ -168,5 +186,26 @@ class qtype_gear_question extends question_graded_automatically {
      */
     public function get_right_answer_summary() {
         return implode(' / ', $this->right_parts());
+    }
+
+    /**
+     * Allow the files of the combined feedback and of the hints to be shown.
+     *
+     * @param question_attempt $qa
+     * @param question_display_options $options
+     * @param string $component
+     * @param string $filearea
+     * @param array $args
+     * @param bool $forcedownload
+     * @return bool
+     */
+    public function check_file_access($qa, $options, $component, $filearea, $args, $forcedownload) {
+        if ($component == 'question' && in_array($filearea, ['correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'])) {
+            return $this->check_combined_feedback_file_access($qa, $options, $filearea, $args);
+        }
+        if ($component == 'question' && $filearea == 'hint') {
+            return $this->check_hint_file_access($qa, $options, $args);
+        }
+        return parent::check_file_access($qa, $options, $component, $filearea, $args, $forcedownload);
     }
 }

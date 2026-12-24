@@ -41,7 +41,12 @@ class backup_qtype_gear_plugin extends backup_qtype_plugin {
         $pluginwrapper = new backup_nested_element($this->get_recommended_name());
         $plugin->add_child($pluginwrapper);
 
-        $gear = new backup_nested_element('gear', ['id'], ['model', 'clip', 'correctparts']);
+        $gear = new backup_nested_element('gear', ['id'], [
+            'model', 'clip', 'correctparts',
+            'correctfeedback', 'correctfeedbackformat',
+            'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
+            'incorrectfeedback', 'incorrectfeedbackformat',
+        ]);
         $pluginwrapper->add_child($gear);
 
         $gear->set_source_table('qtype_gear_options', ['questionid' => backup::VAR_PARENTID]);

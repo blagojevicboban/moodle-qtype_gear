@@ -29,5 +29,25 @@
  * @return bool
  */
 function xmldb_qtype_gear_upgrade($oldversion) {
+    global $DB;
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026122401) {
+        $table = new xmldb_table('qtype_gear_options');
+        $previous = 'correctparts';
+        foreach (['correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'] as $name) {
+            $text = new xmldb_field($name, XMLDB_TYPE_TEXT, null, null, null, null, null, $previous);
+            if (!$dbman->field_exists($table, $text)) {
+                $dbman->add_field($table, $text);
+            }
+            $format = new xmldb_field($name . 'format', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1', $name);
+            if (!$dbman->field_exists($table, $format)) {
+                $dbman->add_field($table, $format);
+            }
+            $previous = $name . 'format';
+        }
+        upgrade_plugin_savepoint(true, 2026122401, 'qtype', 'gear');
+    }
+
     return true;
 }
