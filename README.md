@@ -1,5 +1,7 @@
 # qtype_gear
 
+**Website:** [GEAR on CodeLab Edu](https://codelabedu.com/3d-ar-vr-learning-moodle) · [playground](https://codelabedu.com/gear-models) · [free question packs](https://codelabedu.com/packs)
+
 A Moodle question type: the student sees a GEAR 3D model and answers by clicking the right part ("click the connecting
 rod", "which part is the aorta"). The teacher chooses a model (library of mod_gear or a glTF file of this site) and
 lists the names of the right parts; in the editing form the model is shown and a click on a part adds its name.
