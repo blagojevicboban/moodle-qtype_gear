@@ -9,3 +9,12 @@ The answer is checked on the server, the attempt can be reviewed with the chosen
 
 Requires filter_gear and mod_gear 4.5.0 or later. Works in quizzes, lessons and every other place that uses the
 question engine.
+
+## Support the project
+
+This plugin is free and open source, and every feature in it stays free. If it is useful in your teaching, you can support its development:
+
+- [Sponsor on GitHub](https://github.com/sponsors/blagojevicboban)
+- [Donate via PayPal](https://paypal.me/blagojevicboban)
+
+A donation is voluntary. It does not unlock features or buy support. Bug reports and ideas are just as welcome in the issue tracker of this repository.
