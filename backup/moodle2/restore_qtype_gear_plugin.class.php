@@ -55,9 +55,19 @@ class restore_qtype_gear_plugin extends restore_qtype_plugin {
             if (!isset($data->hidepartname)) {
                 $data->hidepartname = 1;
             }
+            if (!isset($data->height)) {
+                $data->height = 360;
+            }
             $newid = $DB->insert_record('qtype_gear_options', $data);
             $this->set_mapping('qtype_gear_options', $oldid, $newid);
         }
+    }
+
+    /**
+     * Restore uploaded model files after the question is restored.
+     */
+    protected function after_execute_question() {
+        $this->add_related_files('qtype_gear', 'model', 'question');
     }
 
     /**

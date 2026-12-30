@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0] - 2026-12-30
+- Added: colour-coded visual review highlighting (green for right parts, red for an incorrect student pick, with a colour legend).
+- Added: lazy WebGL mounting and shared viewer pool so multi-question quiz pages stay responsive without losing WebGL contexts.
+- Added: native `.glb`/`.gltf` file upload stored directly in the question (`qtype_gear/model`), included in course backups and Moodle XML export/import.
+- Added: clickable list of all model parts in the editing form, auto-detected animation clips, configurable viewer height (200 to 800 px), and dynamic library list from `mod_gear\local\library`.
+- Added: question test helper, save/load and Moodle XML round-trip tests, and privacy provider test.
+- Changed: maturity raised to stable (`MATURITY_STABLE`).
+
 ## [0.3.0] - 2026-12-30
 - Added: option to hide the internal 3D part name while the student is answering (enabled by default; revealed during review).
 - Added: Clear selection button and loading/error status messages for the 3D viewer and editing preview.

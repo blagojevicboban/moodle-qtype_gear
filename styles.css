@@ -23,3 +23,25 @@
 .qtype-gear-clear[hidden] {
     display: none;
 }
+
+.qtype-gear-swatch {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.15rem;
+    vertical-align: middle;
+}
+
+.qtype-gear-swatch-correct {
+    background: #22c55e;
+}
+
+.qtype-gear-swatch-wrong {
+    background: #ef4444;
+}
+
+.qtype-gear-partchip.is-selected {
+    background: #22c55e;
+    border-color: #16a34a;
+    color: #fff;
+}

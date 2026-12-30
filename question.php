@@ -64,6 +64,9 @@ class qtype_gear_question extends question_graded_automatically {
     /** @var int Whether to hide the clicked part name during an attempt. */
     public $hidepartname = 1;
 
+    /** @var int Viewer height in pixels (200 to 800). */
+    public $height = 360;
+
     /**
      * Split a list of part names (one per line) into trimmed, non-empty names.
      *
@@ -192,7 +195,30 @@ class qtype_gear_question extends question_graded_automatically {
     }
 
     /**
-     * Allow the files of the combined feedback and of the hints to be shown.
+     * Resolve the model source for rendering: prefer an uploaded question file if present, else the model field.
+     *
+     * @param question_attempt $qa
+     * @return string
+     */
+    public function get_model_source(question_attempt $qa): string {
+        if (!empty($this->id) && !empty($this->contextid)) {
+            $fs = get_file_storage();
+            $files = $fs->get_area_files($this->contextid, 'qtype_gear', 'model', $this->id, 'itemid, filepath, filename', false);
+            if ($files) {
+                $file = reset($files);
+                return $qa->rewrite_pluginfile_urls(
+                    '@@PLUGINFILE@@/' . rawurlencode($file->get_filename()),
+                    'qtype_gear',
+                    'model',
+                    $this->id
+                );
+            }
+        }
+        return (string) $this->model;
+    }
+
+    /**
+     * Allow the files of the uploaded model, combined feedback and hints to be shown.
      *
      * @param question_attempt $qa
      * @param question_display_options $options
@@ -203,6 +229,9 @@ class qtype_gear_question extends question_graded_automatically {
      * @return bool
      */
     public function check_file_access($qa, $options, $component, $filearea, $args, $forcedownload) {
+        if ($component == 'qtype_gear' && $filearea == 'model') {
+            return true;
+        }
         if ($component == 'question' && in_array($filearea, ['correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'])) {
             return $this->check_combined_feedback_file_access($qa, $options, $filearea, $args);
         }

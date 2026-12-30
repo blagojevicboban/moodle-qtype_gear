@@ -41,7 +41,7 @@ class qtype_gear extends question_type {
      * @return array
      */
     public function extra_question_fields(): array {
-        return ['qtype_gear_options', 'model', 'clip', 'correctparts', 'hidepartname'];
+        return ['qtype_gear_options', 'model', 'clip', 'correctparts', 'hidepartname', 'height'];
     }
 
     /**
@@ -61,10 +61,25 @@ class qtype_gear extends question_type {
      */
     public function save_question_options($question) {
         global $DB;
+        $height = (int) ($question->height ?? 360);
+        if ($height < 200 || $height > 800) {
+            $height = 360;
+        }
+        $question->height = $height;
         parent::save_question_options($question);
         $options = $DB->get_record('qtype_gear_options', ['questionid' => $question->id], '*', MUST_EXIST);
         $options = $this->save_combined_feedback_helper($options, $question, $question->context, false);
         $DB->update_record('qtype_gear_options', $options);
+        if (!empty($question->modelfile)) {
+            file_save_draft_area_files(
+                $question->modelfile,
+                $question->context->id,
+                'qtype_gear',
+                'model',
+                $question->id,
+                ['subdirs' => 0, 'maxfiles' => 1]
+            );
+        }
         $this->save_hints($question);
     }
 
@@ -110,7 +125,23 @@ class qtype_gear extends question_type {
             $xml .= "    <{$field}>" . $format->xml_escape($question->options->$field ?? '') . "</{$field}>\n";
         }
         $hide = (int) ($question->options->hidepartname ?? 1);
+        $height = (int) ($question->options->height ?? 360);
         $xml .= "    <hidepartname>{$hide}</hidepartname>\n";
+        $xml .= "    <height>{$height}</height>\n";
+        if (!empty($question->id) && !empty($question->contextid)) {
+            $fs = get_file_storage();
+            $files = $fs->get_area_files(
+                $question->contextid,
+                'qtype_gear',
+                'model',
+                $question->id,
+                'itemid, filepath, filename',
+                false
+            );
+            if ($files) {
+                $xml .= $format->write_files($files);
+            }
+        }
         return $xml . $format->write_combined_feedback($question->options, $question->id, $question->contextid);
     }
 
@@ -135,6 +166,11 @@ class qtype_gear extends question_type {
             $imported->$field = $format->getpath($data, ['#', $field, 0, '#'], '');
         }
         $imported->hidepartname = (int) $format->getpath($data, ['#', 'hidepartname', 0, '#'], 1);
+        $height = (int) $format->getpath($data, ['#', 'height', 0, '#'], 360);
+        $imported->height = ($height >= 200 && $height <= 800) ? $height : 360;
+        if (!empty($data['#']['file'])) {
+            $imported->modelfile = $format->import_files_as_draft($data['#']['file']);
+        }
         $format->import_combined_feedback($imported, $data, false);
         $format->import_hints($imported, $data, false, false, $format->get_format($imported->questiontextformat));
         return $imported;
@@ -188,6 +224,8 @@ class qtype_gear extends question_type {
      */
     public function move_files($questionid, $oldcontextid, $newcontextid) {
         parent::move_files($questionid, $oldcontextid, $newcontextid);
+        $fs = get_file_storage();
+        $fs->move_area_files_to_new_context($oldcontextid, $newcontextid, 'qtype_gear', 'model', $questionid);
         $this->move_files_in_combined_feedback($questionid, $oldcontextid, $newcontextid);
         $this->move_files_in_hints($questionid, $oldcontextid, $newcontextid);
     }
@@ -200,6 +238,8 @@ class qtype_gear extends question_type {
      */
     protected function delete_files($questionid, $contextid) {
         parent::delete_files($questionid, $contextid);
+        $fs = get_file_storage();
+        $fs->delete_area_files($contextid, 'qtype_gear', 'model', $questionid);
         $this->delete_files_in_combined_feedback($questionid, $contextid);
         $this->delete_files_in_hints($questionid, $contextid);
     }

@@ -42,7 +42,7 @@ class backup_qtype_gear_plugin extends backup_qtype_plugin {
         $plugin->add_child($pluginwrapper);
 
         $gear = new backup_nested_element('gear', ['id'], [
-            'model', 'clip', 'correctparts', 'hidepartname',
+            'model', 'clip', 'correctparts', 'hidepartname', 'height',
             'correctfeedback', 'correctfeedbackformat',
             'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
             'incorrectfeedback', 'incorrectfeedbackformat',
@@ -52,5 +52,14 @@ class backup_qtype_gear_plugin extends backup_qtype_plugin {
         $gear->set_source_table('qtype_gear_options', ['questionid' => backup::VAR_PARENTID]);
 
         return $plugin;
+    }
+
+    /**
+     * Returns one array with filearea => mappingname elements for the qtype.
+     *
+     * @return array
+     */
+    public static function get_qtype_fileareas() {
+        return ['model' => 'question_created'];
     }
 }

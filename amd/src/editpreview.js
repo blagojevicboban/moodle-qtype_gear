@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Teacher side: preview of the model in the editing form; a click on a part adds its name to the list of right parts.
+ * Teacher side: live 3D preview in the editing form, clickable list of all model parts,
+ * auto-detected animation clips and multi-part highlight sync with correctparts.
  *
  * @module     qtype_gear/editpreview
  * @copyright  2026 Boban Blagojević
@@ -24,11 +25,14 @@
 import {mount} from 'mod_gear/embed';
 import {resolveSource} from 'filter_gear/viewer';
 
+const COLOR_CORRECT = 0x22c55e;
+
 /**
  * Show a status message inside the preview container.
  *
  * @param {HTMLElement} container
  * @param {string} message
+ * @returns {HTMLDivElement}
  */
 const showStatus = (container, message) => {
     container.textContent = '';
@@ -40,21 +44,118 @@ const showStatus = (container, message) => {
 };
 
 /**
+ * Parse lines from the correctparts textarea.
+ *
+ * @param {HTMLTextAreaElement} textarea
+ * @returns {string[]}
+ */
+const readParts = (textarea) => textarea.value.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
+
+/**
  * Initialise the preview.
  *
- * @param {Object} config viewer, pick, model, clip, parts, ariaLabel, loading, error
+ * @param {Object} config viewer, pick, model, clip, cliplist, parts, partlist, defaultclips,
+ *   uploadedurl, ariaLabel, loading, error, partlistlabel
  */
 export const init = (config) => {
     const container = document.getElementById(config.viewer);
     const pick = document.getElementById(config.pick);
     const model = document.getElementById(config.model);
     const clip = document.getElementById(config.clip);
+    const cliplist = config.cliplist ? document.getElementById(config.cliplist) : null;
     const parts = document.getElementById(config.parts);
+    const partlist = config.partlist ? document.getElementById(config.partlist) : null;
+    const defaultClips = config.defaultclips || {};
     if (!container || !model || !parts) {
         return;
     }
     let viewer = null;
     let token = 0;
+
+    const syncHighlights = () => {
+        const selected = readParts(parts);
+        if (viewer) {
+            if (viewer.highlightMany) {
+                viewer.highlightMany(selected.map((name) => ({name, color: COLOR_CORRECT})));
+            } else if (selected.length) {
+                viewer.highlight(selected[0]);
+            } else {
+                viewer.clear();
+            }
+        }
+        if (partlist) {
+            const lower = new Set(selected.map((s) => s.toLowerCase()));
+            partlist.querySelectorAll('.qtype-gear-partchip').forEach((btn) => {
+                const active = lower.has(btn.dataset.part.toLowerCase());
+                btn.classList.toggle('is-selected', active);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+    };
+
+    const togglePart = (name) => {
+        if (!name) {
+            return;
+        }
+        const lines = readParts(parts);
+        const idx = lines.findIndex((line) => line.toLowerCase() === name.toLowerCase());
+        if (idx === -1) {
+            lines.push(name);
+        } else {
+            lines.splice(idx, 1);
+        }
+        parts.value = lines.join('\n');
+        syncHighlights();
+    };
+
+    const renderPartList = (modelParts) => {
+        if (!partlist) {
+            return;
+        }
+        partlist.textContent = '';
+        if (!modelParts.length) {
+            return;
+        }
+        if (config.partlistlabel) {
+            const heading = document.createElement('div');
+            heading.className = 'small text-muted mb-1';
+            heading.textContent = config.partlistlabel;
+            partlist.appendChild(heading);
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'd-flex flex-wrap gap-1';
+        modelParts.forEach((name) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-outline-secondary qtype-gear-partchip';
+            btn.dataset.part = name;
+            btn.textContent = name;
+            btn.addEventListener('click', () => togglePart(name));
+            wrap.appendChild(btn);
+        });
+        partlist.appendChild(wrap);
+        syncHighlights();
+    };
+
+    const updateClipList = (clips) => {
+        if (!cliplist) {
+            return;
+        }
+        cliplist.textContent = '';
+        clips.forEach((name) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            cliplist.appendChild(opt);
+        });
+    };
+
+    const syncPickDropdown = () => {
+        if (!pick) {
+            return;
+        }
+        const hasOption = Array.from(pick.options).some((opt) => opt.value === model.value && opt.value !== 'custom');
+        pick.value = hasOption ? model.value : 'custom';
+    };
 
     const render = async() => {
         const mine = ++token;
@@ -62,8 +163,13 @@ export const init = (config) => {
             viewer.destroy();
             viewer = null;
         }
-        const url = resolveSource(model.value);
+        const source = config.uploadedurl && (!model.value.trim() || pick && pick.value === 'custom')
+            ? config.uploadedurl
+            : model.value;
+        const url = resolveSource(source);
         if (!url) {
+            updateClipList([]);
+            renderPartList([]);
             if (config.error) {
                 showStatus(container, config.error);
             }
@@ -80,12 +186,12 @@ export const init = (config) => {
                     if (!name) {
                         return;
                     }
-                    const lines = parts.value.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
+                    const lines = readParts(parts);
                     if (!lines.some((line) => line.toLowerCase() === name.toLowerCase())) {
                         lines.push(name);
+                        parts.value = lines.join('\n');
                     }
-                    parts.value = lines.join('\n');
-                    created.highlight(name);
+                    syncHighlights();
                 },
             });
             if (loadingBox) {
@@ -94,6 +200,8 @@ export const init = (config) => {
         } catch (e) {
             if (mine === token) {
                 window.console.error('qtype_gear: preview model could not be loaded', e);
+                updateClipList([]);
+                renderPartList([]);
                 if (config.error) {
                     showStatus(container, config.error);
                 }
@@ -105,20 +213,30 @@ export const init = (config) => {
             return;
         }
         viewer = created;
+        updateClipList(created.clips ? created.clips() : []);
+        renderPartList(created.parts ? created.parts() : []);
+        syncHighlights();
     };
 
     if (pick) {
-        if (Array.from(pick.options).some((option) => option.value === model.value)) {
-            pick.value = model.value;
-        }
+        syncPickDropdown();
         pick.addEventListener('change', () => {
-            model.value = pick.value;
-            render();
+            if (pick.value !== 'custom') {
+                model.value = pick.value;
+                if (clip && Object.prototype.hasOwnProperty.call(defaultClips, pick.value)) {
+                    clip.value = defaultClips[pick.value];
+                }
+                render();
+            }
         });
     }
-    model.addEventListener('change', render);
+    model.addEventListener('change', () => {
+        syncPickDropdown();
+        render();
+    });
     if (clip) {
         clip.addEventListener('change', render);
     }
+    parts.addEventListener('input', syncHighlights);
     render();
 };

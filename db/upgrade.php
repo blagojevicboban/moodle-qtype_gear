@@ -58,5 +58,14 @@ function xmldb_qtype_gear_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026123002, 'qtype', 'gear');
     }
 
+    if ($oldversion < 2026123003) {
+        $table = new xmldb_table('qtype_gear_options');
+        $field = new xmldb_field('height', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '360', 'hidepartname');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026123003, 'qtype', 'gear');
+    }
+
     return true;
 }

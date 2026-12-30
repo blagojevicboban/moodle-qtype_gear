@@ -23,7 +23,7 @@
  */
 
 /**
- * Renders a GEAR question: the question text, the 3D model and the chosen part.
+ * Renders a GEAR question: the question text, the 3D model, chosen part, clear button and review colour legend.
  *
  * @package    qtype_gear
  * @copyright  2026 Boban Blagojević
@@ -46,9 +46,11 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
         $labelid = $qa->get_qt_field_name('chosen');
         $clearid = $qa->get_qt_field_name('clear');
         $showpartname = empty($question->hidepartname) || !empty($options->correctness) || !empty($options->rightanswer);
+        $height = max(200, min(800, (int) ($question->height ?: 360)));
+        $iscorrect = ($answer !== '' && $question->is_right_part($answer));
 
         $output = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
-        $output .= html_writer::div('', 'qtype-gear-viewer', ['id' => $viewerid, 'style' => 'height: 360px']);
+        $output .= html_writer::div('', 'qtype-gear-viewer', ['id' => $viewerid, 'style' => 'height: ' . $height . 'px']);
         $output .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $inputname, 'value' => $answer]);
 
         if ($answer === '') {
@@ -84,6 +86,18 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
             get_string('chosenpart', 'qtype_gear') . ' ' . $chosen . $feedback . $clearbutton,
             'ablock mt-2'
         );
+
+        $showlegend = !empty($options->readonly) && !empty($options->correctness) && !empty($options->rightanswer);
+        if ($showlegend && $answer !== '' && !$iscorrect) {
+            $wrongswatch = html_writer::span('', 'qtype-gear-swatch qtype-gear-swatch-wrong', ['aria-hidden' => 'true']);
+            $rightswatch = html_writer::span('', 'qtype-gear-swatch qtype-gear-swatch-correct', ['aria-hidden' => 'true']);
+            $output .= html_writer::div(
+                $wrongswatch . ' ' . get_string('legend_yourpick', 'qtype_gear') . ' · ' .
+                $rightswatch . ' ' . get_string('legend_rightpart', 'qtype_gear'),
+                'qtype-gear-legend small mt-1'
+            );
+        }
+
         if ($qa->get_state() == question_state::$invalid) {
             $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
         }
@@ -93,10 +107,13 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
             'input' => $inputname,
             'label' => $labelid,
             'clear' => $options->readonly ? '' : $clearid,
-            'source' => $question->model,
+            'source' => $question->get_model_source($qa),
             'clip' => (string) $question->clip,
             'readonly' => (bool) $options->readonly,
             'selected' => $answer,
+            'correctness' => !empty($options->correctness),
+            'iscorrect' => $iscorrect,
+            'rightparts' => !empty($options->rightanswer) ? $question->right_parts() : [],
             'hidepartname' => !$showpartname,
             'ariaLabel' => get_string('viewerlabel', 'qtype_gear'),
             'none' => get_string('nopick', 'qtype_gear'),

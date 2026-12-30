@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Student side of the GEAR question: show the model and put the clicked part into the response.
+ * Student side of the GEAR question: lazy-mount the 3D model with a WebGL pool, put the clicked part into the response,
+ * and show colour-coded highlights during review.
  *
  * @module     qtype_gear/pick
  * @copyright  2026 Boban Blagojević
@@ -24,11 +25,20 @@
 import {mount} from 'mod_gear/embed';
 import {resolveSource} from 'filter_gear/viewer';
 
+const COLOR_CORRECT = 0x22c55e;
+const COLOR_WRONG = 0xef4444;
+const MAX_ACTIVE_VIEWERS = 6;
+
+const pool = [];
+let sharedObserver = null;
+const pendingByContainer = new WeakMap();
+
 /**
  * Show a status message inside the viewer container.
  *
  * @param {HTMLElement} container
  * @param {string} message
+ * @returns {HTMLDivElement}
  */
 const showStatus = (container, message) => {
     container.textContent = '';
@@ -40,12 +50,99 @@ const showStatus = (container, message) => {
 };
 
 /**
+ * Apply the appropriate highlight(s) for attempt or review mode.
+ *
+ * @param {Object} viewer Handle from mod_gear/embed
+ * @param {Object} config Question config
+ * @param {string} currentValue Currently selected part name
+ */
+const applyHighlights = (viewer, config, currentValue) => {
+    if (config.readonly && (config.correctness || (config.rightparts && config.rightparts.length))) {
+        const items = [];
+        if (Array.isArray(config.rightparts)) {
+            config.rightparts.forEach((name) => {
+                items.push({name, color: COLOR_CORRECT});
+            });
+        }
+        if (currentValue) {
+            let color = COLOR_CORRECT;
+            if (config.correctness && !config.iscorrect) {
+                color = COLOR_WRONG;
+            }
+            items.push({name: currentValue, color});
+        }
+        if (viewer.highlightMany) {
+            viewer.highlightMany(items);
+        } else if (currentValue) {
+            viewer.highlight(currentValue);
+        }
+        return;
+    }
+    if (currentValue) {
+        viewer.highlight(currentValue, COLOR_CORRECT);
+    } else {
+        viewer.clear();
+    }
+};
+
+/**
+ * Evict the oldest off-screen (or oldest) viewer when the WebGL pool reaches MAX_ACTIVE_VIEWERS.
+ */
+const evictIfNeeded = () => {
+    while (pool.length >= MAX_ACTIVE_VIEWERS) {
+        let index = pool.findIndex((entry) => {
+            const rect = entry.container.getBoundingClientRect();
+            return rect.bottom < -200 || rect.top > window.innerHeight + 200;
+        });
+        if (index === -1) {
+            index = 0;
+        }
+        const [removed] = pool.splice(index, 1);
+        if (removed.viewer) {
+            removed.viewer.destroy();
+        }
+        removed.setViewer(null);
+        removed.container.textContent = '';
+        if (sharedObserver) {
+            pendingByContainer.set(removed.container, removed.startFn);
+            sharedObserver.observe(removed.container);
+        }
+    }
+};
+
+/**
+ * Get or create the shared IntersectionObserver for lazy-mounting questions.
+ *
+ * @returns {IntersectionObserver|null}
+ */
+const getObserver = () => {
+    if (sharedObserver || !window.IntersectionObserver) {
+        return sharedObserver;
+    }
+    sharedObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) {
+                return;
+            }
+            const startFn = pendingByContainer.get(entry.target);
+            if (!startFn) {
+                return;
+            }
+            pendingByContainer.delete(entry.target);
+            sharedObserver.unobserve(entry.target);
+            startFn();
+        });
+    }, {rootMargin: '200px'});
+    return sharedObserver;
+};
+
+/**
  * Initialise one question.
  *
  * @param {Object} config viewer, input, label, clear, source, clip, readonly, selected,
- *   hidepartname, ariaLabel, none, partselected, loading, error
+ *   correctness, iscorrect, rightparts, hidepartname, ariaLabel, none, partselected, loading, error
  */
-export const init = async(config) => {
+export const init = (config) => {
     const container = document.getElementById(config.viewer);
     const input = document.querySelector('input[name="' + config.input + '"]');
     const label = document.getElementById(config.label);
@@ -61,7 +158,12 @@ export const init = async(config) => {
         return;
     }
 
-    const updateSelection = (value, viewer) => {
+    let viewer = null;
+    const setViewer = (v) => {
+        viewer = v;
+    };
+
+    const updateSelection = (value) => {
         input.value = value;
         if (label) {
             if (!value) {
@@ -74,45 +176,61 @@ export const init = async(config) => {
             clearButton.hidden = !value;
         }
         if (viewer) {
-            if (value) {
-                viewer.highlight(value);
-            } else {
-                viewer.clear();
-            }
+            applyHighlights(viewer, config, value);
         }
         input.dispatchEvent(new Event('change', {bubbles: true}));
     };
 
-    const loadingBox = config.loading ? showStatus(container, config.loading) : null;
-    let viewer = null;
-    try {
-        viewer = await mount(container, {
-            url,
-            clip: config.clip,
-            label: config.ariaLabel || '',
-            onpick: (name) => {
-                if (config.readonly) {
-                    return;
-                }
-                updateSelection(name || '', viewer);
-            },
-        });
-        if (loadingBox) {
-            loadingBox.remove();
-        }
-    } catch (e) {
-        window.console.error('qtype_gear: model could not be loaded', e);
-        if (config.error) {
-            showStatus(container, config.error);
-        }
-        return;
-    }
     if (clearButton && !config.readonly) {
         clearButton.addEventListener('click', () => {
-            updateSelection('', viewer);
+            updateSelection('');
         });
     }
-    if (config.selected) {
-        viewer.highlight(config.selected);
+
+    const start = async() => {
+        evictIfNeeded();
+        const loadingBox = config.loading ? showStatus(container, config.loading) : null;
+        try {
+            const created = await mount(container, {
+                url,
+                clip: config.clip,
+                label: config.ariaLabel || '',
+                oncontextlost: () => {
+                    const idx = pool.findIndex((item) => item.container === container);
+                    if (idx !== -1) {
+                        pool.splice(idx, 1);
+                    }
+                    viewer = null;
+                    if (config.error) {
+                        showStatus(container, config.error);
+                    }
+                },
+                onpick: (name) => {
+                    if (config.readonly) {
+                        return;
+                    }
+                    updateSelection(name || '');
+                },
+            });
+            if (loadingBox) {
+                loadingBox.remove();
+            }
+            viewer = created;
+            pool.push({container, viewer: created, setViewer, startFn: start});
+            applyHighlights(created, config, input.value || config.selected || '');
+        } catch (e) {
+            window.console.error('qtype_gear: model could not be loaded', e);
+            if (config.error) {
+                showStatus(container, config.error);
+            }
+        }
+    };
+
+    const observer = getObserver();
+    if (observer) {
+        pendingByContainer.set(container, start);
+        observer.observe(container);
+    } else {
+        start();
     }
 };
