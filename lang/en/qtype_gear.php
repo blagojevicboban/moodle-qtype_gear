@@ -23,13 +23,18 @@
  */
 
 $string['chosenpart'] = 'Chosen part:';
+$string['clearselection'] = 'Clear selection';
 $string['clip'] = 'Animation clip';
 $string['correctparts'] = 'The right part: {$a}';
 $string['correctparts_label'] = 'Right parts';
 $string['correctparts_label_help'] = 'The names of the parts that are the right answer, one per line. Click a part in the preview to add its name. Case does not matter.';
+$string['error_load'] = 'The 3D model could not be loaded.';
 $string['error_model'] = 'Use library:file.glb of the library, or a .glb or .gltf file of this site.';
 $string['error_noparts'] = 'Enter at least one right part.';
 $string['gearheader'] = 'Model and right parts';
+$string['hidepartname'] = 'Hide part name while answering';
+$string['hidepartname_help'] = 'When enabled, the student sees only that a part is selected instead of the internal 3D part name during the attempt. The part name is shown during review.';
+$string['loading'] = 'Loading the 3D model...';
 $string['model'] = 'Model source';
 $string['model_dc_motor'] = 'DC motor';
 $string['model_engine_4stroke'] = '4-stroke engine';
@@ -42,6 +47,7 @@ $string['model_solar_system'] = 'Solar system';
 $string['model_water_molecule'] = 'Water molecule';
 $string['modelpick'] = 'Library model';
 $string['nopick'] = 'nothing yet';
+$string['partselected'] = 'Part selected';
 $string['pleasepick'] = 'Click a part of the model.';
 $string['pluginname'] = 'GEAR 3D pick a part';
 $string['pluginname_help'] = 'The student answers by clicking a part of a 3D model.';
@@ -51,3 +57,4 @@ $string['pluginnamesummary'] = 'The student answers by clicking the right part o
 $string['preview'] = 'Preview';
 $string['preview_help'] = 'Click a part to add its name to the list of right parts.';
 $string['privacy:metadata'] = 'The GEAR question type does not store any personal data; attempts are stored by the question engine.';
+$string['viewerlabel'] = 'Interactive 3D model';

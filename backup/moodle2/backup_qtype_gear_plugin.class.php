@@ -42,7 +42,7 @@ class backup_qtype_gear_plugin extends backup_qtype_plugin {
         $plugin->add_child($pluginwrapper);
 
         $gear = new backup_nested_element('gear', ['id'], [
-            'model', 'clip', 'correctparts',
+            'model', 'clip', 'correctparts', 'hidepartname',
             'correctfeedback', 'correctfeedbackformat',
             'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
             'incorrectfeedback', 'incorrectfeedbackformat',

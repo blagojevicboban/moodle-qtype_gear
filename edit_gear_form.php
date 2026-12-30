@@ -85,6 +85,10 @@ class qtype_gear_edit_form extends question_edit_form {
         $mform->addRule('correctparts', null, 'required', null, 'client');
         $mform->addHelpButton('correctparts', 'correctparts_label', 'qtype_gear');
 
+        $mform->addElement('advcheckbox', 'hidepartname', get_string('hidepartname', 'qtype_gear'));
+        $mform->setDefault('hidepartname', 1);
+        $mform->addHelpButton('hidepartname', 'hidepartname', 'qtype_gear');
+
         $this->add_combined_feedback_fields(false);
         $this->add_interactive_settings();
 
@@ -95,6 +99,9 @@ class qtype_gear_edit_form extends question_edit_form {
             'model' => 'id_model',
             'clip' => 'id_clip',
             'parts' => 'id_correctparts',
+            'ariaLabel' => get_string('preview', 'qtype_gear'),
+            'loading' => get_string('loading', 'qtype_gear'),
+            'error' => get_string('error_load', 'qtype_gear'),
         ]]);
     }
 

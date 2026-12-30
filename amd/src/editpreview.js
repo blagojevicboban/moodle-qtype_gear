@@ -25,9 +25,24 @@ import {mount} from 'mod_gear/embed';
 import {resolveSource} from 'filter_gear/viewer';
 
 /**
+ * Show a status message inside the preview container.
+ *
+ * @param {HTMLElement} container
+ * @param {string} message
+ */
+const showStatus = (container, message) => {
+    container.textContent = '';
+    const box = document.createElement('div');
+    box.className = 'qtype-gear-status';
+    box.textContent = message;
+    container.appendChild(box);
+    return box;
+};
+
+/**
  * Initialise the preview.
  *
- * @param {Object} config viewer, pick, model, clip, parts (element ids)
+ * @param {Object} config viewer, pick, model, clip, parts, ariaLabel, loading, error
  */
 export const init = (config) => {
     const container = document.getElementById(config.viewer);
@@ -49,25 +64,42 @@ export const init = (config) => {
         }
         const url = resolveSource(model.value);
         if (!url) {
+            if (config.error) {
+                showStatus(container, config.error);
+            }
             return;
         }
+        const loadingBox = config.loading ? showStatus(container, config.loading) : null;
         let created = null;
-        created = await mount(container, {
-            url,
-            clip: clip ? clip.value : '',
-            label: 'preview',
-            onpick: (name) => {
-                if (!name) {
-                    return;
+        try {
+            created = await mount(container, {
+                url,
+                clip: clip ? clip.value : '',
+                label: config.ariaLabel || '',
+                onpick: (name) => {
+                    if (!name) {
+                        return;
+                    }
+                    const lines = parts.value.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
+                    if (!lines.some((line) => line.toLowerCase() === name.toLowerCase())) {
+                        lines.push(name);
+                    }
+                    parts.value = lines.join('\n');
+                    created.highlight(name);
+                },
+            });
+            if (loadingBox) {
+                loadingBox.remove();
+            }
+        } catch (e) {
+            if (mine === token) {
+                window.console.error('qtype_gear: preview model could not be loaded', e);
+                if (config.error) {
+                    showStatus(container, config.error);
                 }
-                const lines = parts.value.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
-                if (!lines.some((line) => line.toLowerCase() === name.toLowerCase())) {
-                    lines.push(name);
-                }
-                parts.value = lines.join('\n');
-                created.highlight(name);
-            },
-        });
+            }
+            return;
+        }
         if (mine !== token) {
             created.destroy();
             return;

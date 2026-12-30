@@ -86,4 +86,15 @@ final class question_test extends \advanced_testcase {
         $this->assertFalse(\qtype_gear::is_valid_source('/pluginfile.php/1/x/model.png'));
         $this->assertTrue(\qtype_gear::is_valid_source('/pluginfile.php/1/mod_resource/content/0/model.glb'));
     }
+
+    /**
+     * Extra question fields include hidepartname and it defaults to hidden.
+     */
+    public function test_hidepartname_default_and_extra_fields(): void {
+        $qtype = new \qtype_gear();
+        $fields = $qtype->extra_question_fields();
+        $this->assertContains('hidepartname', $fields);
+        $question = $this->make();
+        $this->assertSame(1, $question->hidepartname);
+    }
 }

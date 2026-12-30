@@ -61,6 +61,9 @@ class qtype_gear_question extends question_graded_automatically {
     /** @var string Names of the right parts, one per line. */
     public $correctparts = '';
 
+    /** @var int Whether to hide the clicked part name during an attempt. */
+    public $hidepartname = 1;
+
     /**
      * Split a list of part names (one per line) into trimmed, non-empty names.
      *

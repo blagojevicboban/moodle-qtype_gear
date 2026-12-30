@@ -52,6 +52,9 @@ class restore_qtype_gear_plugin extends restore_qtype_plugin {
 
         if ($this->get_mappingid('question_created', $this->get_old_parentid('question'))) {
             $data->questionid = $this->get_new_parentid('question');
+            if (!isset($data->hidepartname)) {
+                $data->hidepartname = 1;
+            }
             $newid = $DB->insert_record('qtype_gear_options', $data);
             $this->set_mapping('qtype_gear_options', $oldid, $newid);
         }
@@ -63,7 +66,7 @@ class restore_qtype_gear_plugin extends restore_qtype_plugin {
      * @return array
      */
     protected function define_excluded_identity_hash_fields(): array {
-        return ['/options/id', '/options/questionid'];
+        return ['/gear/id', '/gear/questionid'];
     }
 
     /**

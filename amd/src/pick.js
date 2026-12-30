@@ -25,34 +25,93 @@ import {mount} from 'mod_gear/embed';
 import {resolveSource} from 'filter_gear/viewer';
 
 /**
+ * Show a status message inside the viewer container.
+ *
+ * @param {HTMLElement} container
+ * @param {string} message
+ */
+const showStatus = (container, message) => {
+    container.textContent = '';
+    const box = document.createElement('div');
+    box.className = 'qtype-gear-status';
+    box.textContent = message;
+    container.appendChild(box);
+    return box;
+};
+
+/**
  * Initialise one question.
  *
- * @param {Object} config viewer, input, label, source, clip, readonly, selected, none
+ * @param {Object} config viewer, input, label, clear, source, clip, readonly, selected,
+ *   hidepartname, ariaLabel, none, partselected, loading, error
  */
 export const init = async(config) => {
     const container = document.getElementById(config.viewer);
     const input = document.querySelector('input[name="' + config.input + '"]');
     const label = document.getElementById(config.label);
+    const clearButton = config.clear ? document.getElementById(config.clear) : null;
     const url = resolveSource(config.source);
-    if (!container || !input || !url) {
+    if (!container || !input) {
         return;
     }
-    let viewer = null;
-    viewer = await mount(container, {
-        url,
-        clip: config.clip,
-        label: config.label,
-        onpick: (name) => {
-            if (config.readonly) {
-                return;
+    if (!url) {
+        if (config.error) {
+            showStatus(container, config.error);
+        }
+        return;
+    }
+
+    const updateSelection = (value, viewer) => {
+        input.value = value;
+        if (label) {
+            if (!value) {
+                label.textContent = config.none;
+            } else {
+                label.textContent = config.hidepartname ? (config.partselected || value) : value;
             }
-            const value = name || '';
-            input.value = value;
-            label.textContent = value || config.none;
-            viewer.highlight(value);
-            input.dispatchEvent(new Event('change', {bubbles: true}));
-        },
-    });
+        }
+        if (clearButton) {
+            clearButton.hidden = !value;
+        }
+        if (viewer) {
+            if (value) {
+                viewer.highlight(value);
+            } else {
+                viewer.clear();
+            }
+        }
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+    };
+
+    const loadingBox = config.loading ? showStatus(container, config.loading) : null;
+    let viewer = null;
+    try {
+        viewer = await mount(container, {
+            url,
+            clip: config.clip,
+            label: config.ariaLabel || '',
+            onpick: (name) => {
+                if (config.readonly) {
+                    return;
+                }
+                updateSelection(name || '', viewer);
+            },
+        });
+        if (loadingBox) {
+            loadingBox.remove();
+        }
+    } catch (e) {
+        window.console.error('qtype_gear: model could not be loaded', e);
+        if (config.error) {
+            showStatus(container, config.error);
+        }
+        return;
+    }
+    if (clearButton && !config.readonly) {
+        clearButton.addEventListener('click', () => {
+            updateSelection('', viewer);
+        });
+    }
     if (config.selected) {
         viewer.highlight(config.selected);
     }

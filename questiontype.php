@@ -41,7 +41,7 @@ class qtype_gear extends question_type {
      * @return array
      */
     public function extra_question_fields(): array {
-        return ['qtype_gear_options', 'model', 'clip', 'correctparts'];
+        return ['qtype_gear_options', 'model', 'clip', 'correctparts', 'hidepartname'];
     }
 
     /**
@@ -109,6 +109,8 @@ class qtype_gear extends question_type {
         foreach (['model', 'clip', 'correctparts'] as $field) {
             $xml .= "    <{$field}>" . $format->xml_escape($question->options->$field ?? '') . "</{$field}>\n";
         }
+        $hide = (int) ($question->options->hidepartname ?? 1);
+        $xml .= "    <hidepartname>{$hide}</hidepartname>\n";
         return $xml . $format->write_combined_feedback($question->options, $question->id, $question->contextid);
     }
 
@@ -132,6 +134,7 @@ class qtype_gear extends question_type {
         foreach (['model', 'clip', 'correctparts'] as $field) {
             $imported->$field = $format->getpath($data, ['#', $field, 0, '#'], '');
         }
+        $imported->hidepartname = (int) $format->getpath($data, ['#', 'hidepartname', 0, '#'], 1);
         $format->import_combined_feedback($imported, $data, false);
         $format->import_hints($imported, $data, false, false, $format->get_format($imported->questiontextformat));
         return $imported;

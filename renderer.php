@@ -44,13 +44,22 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
         $inputname = $qa->get_qt_field_name('answer');
         $viewerid = $qa->get_qt_field_name('viewer');
         $labelid = $qa->get_qt_field_name('chosen');
+        $clearid = $qa->get_qt_field_name('clear');
+        $showpartname = empty($question->hidepartname) || !empty($options->correctness) || !empty($options->rightanswer);
 
         $output = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
         $output .= html_writer::div('', 'qtype-gear-viewer', ['id' => $viewerid, 'style' => 'height: 360px']);
         $output .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $inputname, 'value' => $answer]);
 
+        if ($answer === '') {
+            $chosenlabel = get_string('nopick', 'qtype_gear');
+        } else if ($showpartname) {
+            $chosenlabel = s($answer);
+        } else {
+            $chosenlabel = get_string('partselected', 'qtype_gear');
+        }
         $chosen = html_writer::span(
-            $answer === '' ? get_string('nopick', 'qtype_gear') : s($answer),
+            $chosenlabel,
             'qtype-gear-chosen fw-bold',
             ['id' => $labelid, 'aria-live' => 'polite']
         );
@@ -59,7 +68,22 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
             $fraction = $question->grade_response($response)[0];
             $feedback = ' ' . $this->feedback_image($fraction);
         }
-        $output .= html_writer::div(get_string('chosenpart', 'qtype_gear') . ' ' . $chosen . $feedback, 'ablock mt-2');
+        $clearbutton = '';
+        if (!$options->readonly) {
+            $clearattrs = [
+                'type' => 'button',
+                'id' => $clearid,
+                'class' => 'btn btn-sm btn-outline-secondary ms-2 qtype-gear-clear',
+            ];
+            if ($answer === '') {
+                $clearattrs['hidden'] = 'hidden';
+            }
+            $clearbutton = ' ' . html_writer::tag('button', get_string('clearselection', 'qtype_gear'), $clearattrs);
+        }
+        $output .= html_writer::div(
+            get_string('chosenpart', 'qtype_gear') . ' ' . $chosen . $feedback . $clearbutton,
+            'ablock mt-2'
+        );
         if ($qa->get_state() == question_state::$invalid) {
             $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
         }
@@ -68,11 +92,17 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
             'viewer' => $viewerid,
             'input' => $inputname,
             'label' => $labelid,
+            'clear' => $options->readonly ? '' : $clearid,
             'source' => $question->model,
             'clip' => (string) $question->clip,
             'readonly' => (bool) $options->readonly,
             'selected' => $answer,
+            'hidepartname' => !$showpartname,
+            'ariaLabel' => get_string('viewerlabel', 'qtype_gear'),
             'none' => get_string('nopick', 'qtype_gear'),
+            'partselected' => get_string('partselected', 'qtype_gear'),
+            'loading' => get_string('loading', 'qtype_gear'),
+            'error' => get_string('error_load', 'qtype_gear'),
         ]]);
         return $output;
     }

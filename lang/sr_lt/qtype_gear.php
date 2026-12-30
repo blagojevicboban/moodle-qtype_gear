@@ -23,13 +23,18 @@
  */
 
 $string['chosenpart'] = 'Izabrani deo:';
+$string['clearselection'] = 'Poništi izbor';
 $string['clip'] = 'Animacioni klip';
 $string['correctparts'] = 'Tačan deo: {$a}';
 $string['correctparts_label'] = 'Tačni delovi';
 $string['correctparts_label_help'] = 'Imena delova koji su tačan odgovor, po jedno u redu. Kliknite na deo u pregledu da dodate njegovo ime. Velika i mala slova nisu bitna.';
+$string['error_load'] = '3D model nije mogao da se učita.';
 $string['error_model'] = 'Koristite library:datoteka.glb iz biblioteke ili .glb odnosno .gltf datoteku ovog sajta.';
 $string['error_noparts'] = 'Unesite bar jedan tačan deo.';
 $string['gearheader'] = 'Model i tačni delovi';
+$string['hidepartname'] = 'Sakrij naziv dela tokom rešavanja';
+$string['hidepartname_help'] = 'Kada je uključeno, učenik tokom pokušaja vidi samo da je deo izabran umesto internog naziva dela 3D modela. Naziv dela prikazuje se u pregledu.';
+$string['loading'] = 'Učitavanje 3D modela...';
 $string['model'] = 'Izvor modela';
 $string['model_dc_motor'] = 'Motor jednosmerne struje';
 $string['model_engine_4stroke'] = 'Četvorotaktni motor';
@@ -42,6 +47,7 @@ $string['model_solar_system'] = 'Sunčev sistem';
 $string['model_water_molecule'] = 'Molekul vode';
 $string['modelpick'] = 'Model iz biblioteke';
 $string['nopick'] = 'još ništa';
+$string['partselected'] = 'Deo je izabran';
 $string['pleasepick'] = 'Kliknite na deo modela.';
 $string['pluginname'] = 'GEAR 3D pogodi deo';
 $string['pluginname_help'] = 'Učenik odgovara klikom na deo 3D modela.';
@@ -51,3 +57,4 @@ $string['pluginnamesummary'] = 'Učenik odgovara klikom na pravi deo GEAR 3D mod
 $string['preview'] = 'Pregled';
 $string['preview_help'] = 'Kliknite na deo da dodate njegovo ime na spisak tačnih delova.';
 $string['privacy:metadata'] = 'GEAR tip pitanja ne čuva nikakve lične podatke; pokušaje čuva mehanizam pitanja.';
+$string['viewerlabel'] = 'Interaktivni 3D model';
