@@ -166,6 +166,17 @@ class qtype_gear_question extends question_graded_automatically {
     }
 
     /**
+     * Whether a text is a camera view: six numbers "px,py,pz,tx,ty,tz" that fit in the database field.
+     *
+     * @param string $text
+     * @return bool
+     */
+    public static function is_valid_camera(string $text): bool {
+        $parts = explode(',', $text);
+        return strlen($text) <= 120 && count($parts) === 6 && count(array_filter($parts, 'is_numeric')) === 6;
+    }
+
+    /**
      * Return the lowercase-keyed alias map for this question.
      *
      * @return array<string, string>
@@ -361,7 +372,7 @@ class qtype_gear_question extends question_graded_automatically {
     }
 
     /**
-     * Classify a response for Quiz Statistics / Responses reports (groups both right and wrong picks).
+     * Classify a response for the quiz statistics. The classes are those of qtype_gear::get_possible_responses().
      *
      * @param array $response
      * @return array
@@ -370,12 +381,36 @@ class qtype_gear_question extends question_graded_automatically {
         if (!$this->is_complete_response($response)) {
             return [$this->id => question_classified_response::no_response()];
         }
-        $summary = $this->summarise_response($response);
-        [$fraction] = $this->grade_response($response);
-        $classid = $this->mode() === 'point'
-            ? ($fraction >= 1.0 ? 'hit' : 'miss')
-            : \core_text::strtolower(trim($response['answer']));
-        return [$this->id => new question_classified_response($classid, $summary, $fraction)];
+        if ($this->mode() === 'point') {
+            [$fraction] = $this->grade_response($response);
+            $classid = $fraction >= 1.0 ? 'hit' : 'miss';
+            return [$this->id => new question_classified_response($classid, $this->summarise_response($response), $fraction)];
+        }
+
+        $rightparts = array_map([\core_text::class, 'strtolower'], $this->right_parts());
+        if ($this->mode() === 'single') {
+            $index = array_search(\core_text::strtolower(trim($response['answer'])), $rightparts, true);
+            $classid = $index === false ? 'other' : 'part' . $index;
+            $fraction = $index === false ? 0.0 : 1.0;
+            return [$this->id => new question_classified_response($classid, $this->summarise_response($response), $fraction)];
+        }
+
+        // Several parts: every right part is a subquestion, all wrong picks together are one more.
+        $classified = [];
+        $wrong = [];
+        foreach (self::split_unique_parts($response['answer']) as $part) {
+            $index = array_search(\core_text::strtolower($part), $rightparts, true);
+            if ($index === false) {
+                $wrong[] = $this->display_part_name($part);
+                continue;
+            }
+            $id = 'part' . $index;
+            $classified[$id] = new question_classified_response($id, $this->display_part_name($part), 1 / count($rightparts));
+        }
+        if ($wrong) {
+            $classified['other'] = new question_classified_response('other', implode(', ', $wrong), 0.0);
+        }
+        return $classified;
     }
 
     /**

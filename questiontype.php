@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/questionlib.php');
 require_once($CFG->dirroot . '/question/engine/lib.php');
+require_once($CFG->dirroot . '/question/type/gear/question.php');
 
 /**
  * The GEAR question type: the student clicks a part of a 3D model; the server compares the name of the part.
@@ -73,9 +74,11 @@ class qtype_gear extends question_type {
         $question->selectionmode = in_array($mode, ['single', 'multi', 'point'], true) ? $mode : 'single';
         $tol = (float) ($question->tolerance ?? 0.25);
         $question->tolerance = $tol > 0 ? $tol : 0.25;
-        $question->targetpoint = trim((string) ($question->targetpoint ?? ''));
+        $target = trim((string) ($question->targetpoint ?? ''));
+        $question->targetpoint = qtype_gear_question::parse_point($target) !== null ? \core_text::substr($target, 0, 100) : '';
         $question->partaliases = (string) ($question->partaliases ?? '');
-        $question->camera = trim((string) ($question->camera ?? ''));
+        $camera = trim((string) ($question->camera ?? ''));
+        $question->camera = qtype_gear_question::is_valid_camera($camera) ? $camera : '';
         parent::save_question_options($question);
         $options = $DB->get_record('qtype_gear_options', ['questionid' => $question->id], '*', MUST_EXIST);
         $options = $this->save_combined_feedback_helper($options, $question, $question->context, false);
@@ -216,16 +219,37 @@ class qtype_gear extends question_type {
     }
 
     /**
-     * The right parts are the possible right responses.
+     * The classes of responses for the quiz statistics, see qtype_gear_question::classify_response().
      *
      * @param stdClass $questiondata
      * @return array
      */
     public function get_possible_responses($questiondata) {
-        $parts = qtype_gear_question::split_parts($questiondata->options->correctparts ?? '');
+        $options = $questiondata->options;
+        $mode = $options->selectionmode ?? 'single';
+        if ($mode === 'point') {
+            return [$questiondata->id => [
+                'hit' => new question_possible_response(get_string('correct', 'question'), 1),
+                'miss' => new question_possible_response(get_string('incorrect', 'question'), 0),
+                null => question_possible_response::no_response(),
+            ]];
+        }
+
+        $aliases = qtype_gear_question::parse_aliases((string) ($options->partaliases ?? ''));
+        $parts = qtype_gear_question::split_unique_parts((string) ($options->correctparts ?? ''));
+        $fraction = $mode === 'multi' && $parts ? 1 / count($parts) : 1;
         $responses = [];
-        foreach ($parts as $part) {
-            $responses[$part] = new question_possible_response($part, 1);
+        foreach ($parts as $index => $part) {
+            $label = $aliases[\core_text::strtolower($part)] ?? $part;
+            $responses['part' . $index] = new question_possible_response($label, $fraction);
+        }
+        $responses['other'] = new question_possible_response(get_string('didnotmatchanyanswer', 'question'), 0);
+        if ($mode === 'multi') {
+            $subquestions = [];
+            foreach ($responses as $id => $response) {
+                $subquestions[$id] = [$id => $response];
+            }
+            return $subquestions;
         }
         $responses[null] = question_possible_response::no_response();
         return [$questiondata->id => $responses];

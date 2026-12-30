@@ -61,6 +61,56 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
+     * The settings of the viewer in the browser (too long for the arguments of js_call_amd).
+     *
+     * @param question_attempt $qa
+     * @param question_display_options $options
+     * @param string $answer
+     * @param bool $showpartname
+     * @return array
+     */
+    private function viewer_config(
+        question_attempt $qa,
+        question_display_options $options,
+        string $answer,
+        bool $showpartname
+    ): array {
+        $question = $qa->get_question();
+        $iscorrect = false;
+        $rightpicks = [];
+        if (!empty($options->correctness) && $answer !== '') {
+            $iscorrect = $question->grade_response(['answer' => $answer])[0] >= 1.0;
+            $picked = qtype_gear_question::split_unique_parts($answer);
+            $rightpicks = array_values(array_filter($picked, [$question, 'is_right_part']));
+        }
+        return [
+            'input' => $qa->get_qt_field_name('answer'),
+            'label' => $qa->get_qt_field_name('chosen'),
+            'clear' => $options->readonly ? '' : $qa->get_qt_field_name('clear'),
+            'source' => $question->get_model_source($qa),
+            'clip' => (string) $question->clip,
+            'camera' => (string) $question->camera,
+            'mode' => $question->mode(),
+            'readonly' => (bool) $options->readonly,
+            'selected' => $answer,
+            'correctness' => !empty($options->correctness),
+            'iscorrect' => $iscorrect,
+            'rightpicks' => $rightpicks,
+            'rightparts' => !empty($options->rightanswer) ? $question->right_parts() : [],
+            'targetpoint' => !empty($options->rightanswer) ? (string) $question->targetpoint : '',
+            'aliases' => $showpartname ? (object) $question->alias_map() : (object) [],
+            'hidepartname' => !$showpartname,
+            'ariaLabel' => get_string('viewerlabel', 'qtype_gear'),
+            'none' => get_string('nopick', 'qtype_gear'),
+            'partselected' => get_string('partselected', 'qtype_gear'),
+            'partsselected' => get_string('partsselected', 'qtype_gear', '{a}'),
+            'pointselected' => get_string('pointselected', 'qtype_gear'),
+            'loading' => get_string('loading', 'qtype_gear'),
+            'error' => get_string('error_load', 'qtype_gear'),
+        ];
+    }
+
+    /**
      * The question text, the model and the field that holds the chosen part(s) or point.
      *
      * @param question_attempt $qa
@@ -71,7 +121,6 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
         $question = $qa->get_question();
         $response = $qa->get_last_qt_data();
         $answer = trim($response['answer'] ?? '');
-        $mode = $question->mode();
         $inputname = $qa->get_qt_field_name('answer');
         $viewerid = $qa->get_qt_field_name('viewer');
         $labelid = $qa->get_qt_field_name('chosen');
@@ -82,7 +131,11 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
         $iscorrect = ($answer !== '' && $fraction >= 1.0);
 
         $output = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
-        $output .= html_writer::div('', 'qtype-gear-viewer', ['id' => $viewerid, 'style' => 'height: ' . $height . 'px']);
+        $output .= html_writer::div('', 'qtype-gear-viewer', [
+            'id' => $viewerid,
+            'style' => 'height: ' . $height . 'px',
+            'data-config' => json_encode($this->viewer_config($qa, $options, $answer, $showpartname)),
+        ]);
         $output .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $inputname, 'value' => $answer]);
 
         $chosenlabel = $this->format_chosen_label($question, $answer, $showpartname);
@@ -127,31 +180,7 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
             $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
         }
 
-        $this->page->requires->js_call_amd('qtype_gear/pick', 'init', [[
-            'viewer' => $viewerid,
-            'input' => $inputname,
-            'label' => $labelid,
-            'clear' => $options->readonly ? '' : $clearid,
-            'source' => $question->get_model_source($qa),
-            'clip' => (string) $question->clip,
-            'camera' => (string) $question->camera,
-            'mode' => $mode,
-            'readonly' => (bool) $options->readonly,
-            'selected' => $answer,
-            'correctness' => !empty($options->correctness),
-            'iscorrect' => $iscorrect,
-            'rightparts' => !empty($options->rightanswer) ? $question->right_parts() : [],
-            'targetpoint' => !empty($options->rightanswer) ? (string) $question->targetpoint : '',
-            'aliases' => $question->alias_map(),
-            'hidepartname' => !$showpartname,
-            'ariaLabel' => get_string('viewerlabel', 'qtype_gear'),
-            'none' => get_string('nopick', 'qtype_gear'),
-            'partselected' => get_string('partselected', 'qtype_gear'),
-            'partsselected' => get_string('partsselected', 'qtype_gear', '{a}'),
-            'pointselected' => get_string('pointselected', 'qtype_gear'),
-            'loading' => get_string('loading', 'qtype_gear'),
-            'error' => get_string('error_load', 'qtype_gear'),
-        ]]);
+        $this->page->requires->js_call_amd('qtype_gear/pick', 'init', [$viewerid]);
         return $output;
     }
 

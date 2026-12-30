@@ -70,19 +70,12 @@ class restore_qtype_gear_plugin extends restore_qtype_plugin {
     }
 
     /**
-     * Restore uploaded model files after the question is restored.
-     */
-    protected function after_execute_question() {
-        $this->add_related_files('qtype_gear', 'model', 'question');
-    }
-
-    /**
      * Exclude primary and foreign keys from identity hash.
      *
      * @return array
      */
     protected function define_excluded_identity_hash_fields(): array {
-        return ['/gear/id', '/gear/questionid'];
+        return ['/options/id', '/options/questionid'];
     }
 
     /**

@@ -66,13 +66,32 @@ const parsePoint = (value) => {
 };
 
 /**
- * Initialise the preview.
+ * Address of the model file in the draft area of the file manager, or an empty string.
  *
- * @param {Object} config viewer, pick, model, clip, cliplist, parts, partlist, mode,
- *   targetpoint, camera, usecamera, resetcamera, defaultclips, uploadedurl, ariaLabel, loading, error, partlistlabel
+ * @param {string} draftid
+ * @returns {Promise<string>}
  */
-export const init = (config) => {
-    const container = document.getElementById(config.viewer);
+const uploadedUrl = async(draftid) => {
+    const body = new URLSearchParams({action: 'list', itemid: draftid, filepath: '/', sesskey: M.cfg.sesskey});
+    const response = await fetch(M.cfg.wwwroot + '/repository/draftfiles_ajax.php', {method: 'POST', body});
+    const data = await response.json();
+    const file = (data.list || []).find((item) => /\.(glb|gltf)$/i.test(item.filename || ''));
+    return file ? file.url : '';
+};
+
+/**
+ * Initialise the preview. The settings are in the data-config attribute of the preview element: pick, model, clip,
+ * cliplist, parts, partlist, mode, targetpoint, camera, usecamera, resetcamera, defaultclips, modelfile, ariaLabel,
+ * loading, error, partlistlabel.
+ *
+ * @param {string} viewerid Id of the preview element
+ */
+export const init = (viewerid) => {
+    const container = document.getElementById(viewerid);
+    if (!container) {
+        return;
+    }
+    const config = JSON.parse(container.dataset.config);
     const pick = document.getElementById(config.pick);
     const model = document.getElementById(config.model);
     const clip = document.getElementById(config.clip);
@@ -85,11 +104,14 @@ export const init = (config) => {
     const useCameraBtn = config.usecamera ? document.getElementById(config.usecamera) : null;
     const resetCameraBtn = config.resetcamera ? document.getElementById(config.resetcamera) : null;
     const defaultClips = config.defaultclips || {};
-    if (!container || !model || !parts) {
+    if (!model || !parts) {
         return;
     }
     let viewer = null;
     let token = 0;
+    // An uploaded file wins over the model field, as in the question itself.
+    let uploaded = '';
+    const modelfile = document.querySelector('input[name="' + config.modelfile + '"]');
 
     const currentMode = () => (modeSelect ? modeSelect.value : 'single');
 
@@ -203,10 +225,7 @@ export const init = (config) => {
             viewer.destroy();
             viewer = null;
         }
-        const source = config.uploadedurl && (!model.value.trim() || (pick && pick.value === 'custom'))
-            ? config.uploadedurl
-            : model.value;
-        const url = resolveSource(source);
+        const url = resolveSource(uploaded || model.value);
         if (!url) {
             updateClipList([]);
             renderPartList([]);
@@ -267,6 +286,28 @@ export const init = (config) => {
         syncVisuals();
     };
 
+    // The saved view belongs to the previous model.
+    const clearCamera = () => {
+        if (cameraInput) {
+            cameraInput.value = '';
+        }
+    };
+
+    const refreshUploaded = async() => {
+        if (!modelfile || !modelfile.value) {
+            return false;
+        }
+        let url = '';
+        try {
+            url = await uploadedUrl(modelfile.value);
+        } catch (e) {
+            window.console.error('qtype_gear: the uploaded model could not be read', e);
+        }
+        const changed = url !== uploaded;
+        uploaded = url;
+        return changed;
+    };
+
     if (pick) {
         syncPickDropdown();
         pick.addEventListener('change', () => {
@@ -275,13 +316,22 @@ export const init = (config) => {
                 if (clip && Object.prototype.hasOwnProperty.call(defaultClips, pick.value)) {
                     clip.value = defaultClips[pick.value];
                 }
+                clearCamera();
                 render();
             }
         });
     }
     model.addEventListener('change', () => {
         syncPickDropdown();
+        clearCamera();
         render();
+    });
+    // The file manager reports the end of an upload, a deletion or a rename.
+    document.addEventListener('core_form/uploadChanged', async() => {
+        if (await refreshUploaded()) {
+            clearCamera();
+            render();
+        }
     });
     if (clip) {
         clip.addEventListener('change', render);
@@ -306,5 +356,5 @@ export const init = (config) => {
         });
     }
     parts.addEventListener('input', syncVisuals);
-    render();
+    refreshUploaded().then(render).catch(window.console.error);
 };

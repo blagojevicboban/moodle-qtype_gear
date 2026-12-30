@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.1] - 2026-12-30
+- Fixed: the preview in the editing form shows the uploaded model, also right after the upload, so its parts can be clicked.
+- Fixed: the quiz statistics group the responses by right part, wrong part and 3D point in all three answer modes.
+- Fixed: the review of a partly right response marks the right picks green and only the wrong ones red. A pick that is not judged is blue, so its colour no longer suggests that it is right.
+- Fixed: the display names of the parts are not sent to the browser while the part names are hidden.
+- Fixed: more than six questions on the screen no longer keep restarting each other's 3D model.
+- Fixed: the starting camera view is validated, and choosing another model clears it.
+- Fixed: no developer warning about too much data passed to JavaScript.
+- Added: tests of the uploaded model in Moodle XML and in course backup and restore.
+
 ## [1.1.0] - 2026-12-30
 - Added: multi-part selection mode (`selectionmode = multi`) with partial credit grading that activates `partiallycorrectfeedback`.
 - Added: 3D point / hotspot mode (`selectionmode = point`) with Euclidean distance tolerance for single-mesh models without named parts.

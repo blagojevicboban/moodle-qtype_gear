@@ -30,6 +30,7 @@ $string['clip'] = 'Animation clip';
 $string['correctparts'] = 'The right answer: {$a}';
 $string['correctparts_label'] = 'Right parts';
 $string['correctparts_label_help'] = 'The names of the parts that are the right answer, one per line. Click a part in the preview to add its name. Case does not matter.';
+$string['error_camera'] = 'Enter six numbers px,py,pz,tx,ty,tz, or click Use current view.';
 $string['error_height'] = 'Height must be between 200 and 800 pixels.';
 $string['error_load'] = 'The 3D model could not be loaded.';
 $string['error_model'] = 'Use library:file.glb of the library, or a .glb or .gltf file of this site.';

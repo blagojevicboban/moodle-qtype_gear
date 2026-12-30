@@ -27,6 +27,8 @@ import {resolveSource} from 'filter_gear/viewer';
 
 const COLOR_CORRECT = 0x22c55e;
 const COLOR_WRONG = 0xef4444;
+// The choice of the student when nothing is said about it being right or wrong.
+const COLOR_PICK = 0x3b82f6;
 const MAX_ACTIVE_VIEWERS = 6;
 
 const pool = [];
@@ -109,9 +111,9 @@ const applyPointVisuals = (viewer, config, currentValue) => {
         markers.push({position: target, color: COLOR_CORRECT});
     }
     if (picked) {
-        let color = COLOR_CORRECT;
-        if (config.readonly && config.correctness && !config.iscorrect) {
-            color = COLOR_WRONG;
+        let color = COLOR_PICK;
+        if (config.readonly && config.correctness) {
+            color = config.iscorrect ? COLOR_CORRECT : COLOR_WRONG;
         }
         markers.push({position: picked, color});
     }
@@ -140,31 +142,21 @@ const applyVisuals = (viewer, config, currentValue) => {
     } else if (currentValue) {
         pickedList = [currentValue];
     }
-    const rightSet = new Set((config.rightparts || []).map((p) => p.toLowerCase()));
-    if (config.readonly && (config.correctness || rightSet.size > 0)) {
-        const items = [];
+    const items = [];
+    const rightPicks = new Set((config.rightpicks || []).map((p) => p.toLowerCase()));
+    pickedList.forEach((name) => {
+        let color = COLOR_PICK;
+        if (config.readonly && config.correctness) {
+            color = rightPicks.has(name.toLowerCase()) ? COLOR_CORRECT : COLOR_WRONG;
+        }
+        items.push({name, color});
+    });
+    if (config.readonly) {
         (config.rightparts || []).forEach((name) => {
             items.push({name, color: COLOR_CORRECT});
         });
-        pickedList.forEach((name) => {
-            let color = COLOR_CORRECT;
-            if (config.correctness && !config.iscorrect) {
-                color = rightSet.has(name.toLowerCase()) ? COLOR_CORRECT : COLOR_WRONG;
-            }
-            items.push({name, color});
-        });
-        if (viewer.highlightMany) {
-            viewer.highlightMany(items);
-        }
-        return;
     }
-    if (pickedList.length && viewer.highlightMany) {
-        viewer.highlightMany(pickedList.map((name) => ({name, color: COLOR_CORRECT})));
-    } else if (pickedList.length) {
-        viewer.highlight(pickedList[0], COLOR_CORRECT);
-    } else {
-        viewer.clear();
-    }
+    viewer.highlightMany(items);
 };
 
 /**
@@ -199,16 +191,17 @@ const formatLabel = (value, config) => {
 };
 
 /**
- * Evict the oldest off-screen (or oldest) viewer when the WebGL pool reaches MAX_ACTIVE_VIEWERS.
+ * Destroy the oldest off-screen viewers when the WebGL pool reaches MAX_ACTIVE_VIEWERS. Viewers on the screen stay, also
+ * when there are more of them: the observer would start them again at once and they would keep replacing each other.
  */
 const evictIfNeeded = () => {
     while (pool.length >= MAX_ACTIVE_VIEWERS) {
-        let index = pool.findIndex((entry) => {
+        const index = pool.findIndex((entry) => {
             const rect = entry.container.getBoundingClientRect();
             return rect.bottom < -200 || rect.top > window.innerHeight + 200;
         });
         if (index === -1) {
-            index = 0;
+            return;
         }
         const [removed] = pool.splice(index, 1);
         if (removed.viewer) {
@@ -252,17 +245,23 @@ const getObserver = () => {
 /**
  * Initialise one question.
  *
- * @param {Object} config viewer, input, label, clear, source, clip, camera, mode, readonly, selected,
- *   correctness, iscorrect, rightparts, targetpoint, aliases, hidepartname, ariaLabel,
- *   none, partselected, partsselected, pointselected, loading, error
+ * The settings are in the data-config attribute of the viewer: input, label, clear, source, clip, camera, mode, readonly,
+ * selected, correctness, iscorrect, rightpicks, rightparts, targetpoint, aliases, hidepartname, ariaLabel, none,
+ * partselected, partsselected, pointselected, loading, error.
+ *
+ * @param {string} viewerid Id of the viewer element
  */
-export const init = (config) => {
-    const container = document.getElementById(config.viewer);
+export const init = (viewerid) => {
+    const container = document.getElementById(viewerid);
+    if (!container) {
+        return;
+    }
+    const config = JSON.parse(container.dataset.config);
     const input = document.querySelector('input[name="' + config.input + '"]');
     const label = document.getElementById(config.label);
     const clearButton = config.clear ? document.getElementById(config.clear) : null;
     const url = resolveSource(config.source);
-    if (!container || !input) {
+    if (!input) {
         return;
     }
     if (!url) {

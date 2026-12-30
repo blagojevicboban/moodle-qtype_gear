@@ -144,7 +144,60 @@ final class question_test extends \advanced_testcase {
 
         $classified = $question->classify_response(['answer' => 'Vena_Cava']);
         $this->assertArrayHasKey(42, $classified);
-        $this->assertSame('vena_cava', $classified[42]->responseclassid);
+        $this->assertSame('other', $classified[42]->responseclassid);
+        $this->assertSame('Vena_Cava', $classified[42]->response);
         $this->assertSame(0.0, $classified[42]->fraction);
+        $this->assertSame('part1', $question->classify_response(['answer' => 'Left Ventricle'])[42]->responseclassid);
+    }
+
+    /**
+     * Every class of a classified response is one of the possible responses, in all modes.
+     *
+     * @dataProvider classification_provider
+     * @param string $mode
+     * @param string $answer
+     * @param string[] $expected class ids by subquestion
+     */
+    public function test_classes_are_possible_responses(string $mode, string $answer, array $expected): void {
+        $question = $this->make();
+        $question->id = 42;
+        $question->selectionmode = $mode;
+        $question->targetpoint = '1,2,3';
+        $data = (object) ['id' => 42, 'options' => (object) [
+            'selectionmode' => $mode,
+            'correctparts' => $question->correctparts,
+            'partaliases' => '',
+        ]];
+        $possible = (new \qtype_gear())->get_possible_responses($data);
+        $classified = $question->classify_response(['answer' => $answer]);
+        $this->assertSame($expected, array_map(fn($class) => $class->responseclassid, $classified));
+        foreach ($classified as $subquestion => $class) {
+            $this->assertArrayHasKey($class->responseclassid, $possible[$subquestion]);
+        }
+    }
+
+    /**
+     * Data for test_classes_are_possible_responses.
+     *
+     * @return array
+     */
+    public static function classification_provider(): array {
+        return [
+            'single, right' => ['single', 'aorta', [42 => 'part0']],
+            'single, wrong' => ['single', 'Vena_Cava', [42 => 'other']],
+            'multi, mixed' => ['multi', "Left ventricle\nVena_Cava\nX", ['part1' => 'part1', 'other' => 'other']],
+            'point, hit' => ['point', '1,2,3.1', [42 => 'hit']],
+            'point, miss' => ['point', '5,2,3', [42 => 'miss']],
+        ];
+    }
+
+    /**
+     * A camera view is six numbers that fit in the database field.
+     */
+    public function test_camera_validation(): void {
+        $this->assertTrue(\qtype_gear_question::is_valid_camera('0,1,2.5,-3,0,0'));
+        $this->assertFalse(\qtype_gear_question::is_valid_camera('0,1,2'));
+        $this->assertFalse(\qtype_gear_question::is_valid_camera('a,1,2,3,4,5'));
+        $this->assertFalse(\qtype_gear_question::is_valid_camera(str_repeat('0', 120) . ',1,2,3,4,5'));
     }
 }

@@ -113,7 +113,31 @@ class qtype_gear_edit_form extends question_edit_form {
             ]),
             'mt-2'
         );
-        $previewhtml = html_writer::div('', 'qtype-gear-editpreview', ['id' => 'qtype_gear_preview', 'style' => 'height: 320px'])
+        // The settings are in an attribute, because they are too long for the arguments of js_call_amd.
+        $config = [
+            'pick' => 'id_modelpick',
+            'model' => 'id_model',
+            'modelfile' => 'modelfile',
+            'clip' => 'id_clip',
+            'cliplist' => 'qtype_gear_clips',
+            'parts' => 'id_correctparts',
+            'partlist' => 'qtype_gear_partlist',
+            'mode' => 'id_selectionmode',
+            'targetpoint' => 'id_targetpoint',
+            'camera' => 'id_camera',
+            'usecamera' => 'qtype_gear_usecamera',
+            'resetcamera' => 'qtype_gear_resetcamera',
+            'defaultclips' => (object) $defaultclips,
+            'ariaLabel' => get_string('preview', 'qtype_gear'),
+            'loading' => get_string('loading', 'qtype_gear'),
+            'error' => get_string('error_load', 'qtype_gear'),
+            'partlistlabel' => get_string('partlist_label', 'qtype_gear'),
+        ];
+        $previewhtml = html_writer::div('', 'qtype-gear-editpreview', [
+            'id' => 'qtype_gear_preview',
+            'style' => 'height: 320px',
+            'data-config' => json_encode($config),
+        ])
             . html_writer::tag('datalist', '', ['id' => 'qtype_gear_clips'])
             . $cambuttons
             . html_writer::div(get_string('preview_help', 'qtype_gear'), 'form-text')
@@ -163,51 +187,8 @@ class qtype_gear_edit_form extends question_edit_form {
         $this->add_combined_feedback_fields(false);
         $this->add_interactive_settings();
 
-        $uploadedurl = '';
-        if (!empty($this->question->id) && !empty($this->context->id)) {
-            $fs = get_file_storage();
-            $files = $fs->get_area_files(
-                $this->context->id,
-                'qtype_gear',
-                'model',
-                $this->question->id,
-                'itemid, filepath, filename',
-                false
-            );
-            if ($files) {
-                $file = reset($files);
-                $uploadedurl = moodle_url::make_pluginfile_url(
-                    $this->context->id,
-                    'qtype_gear',
-                    'model',
-                    $this->question->id,
-                    $file->get_filepath(),
-                    $file->get_filename()
-                )->out(false);
-            }
-        }
-
         global $PAGE;
-        $PAGE->requires->js_call_amd('qtype_gear/editpreview', 'init', [[
-            'viewer' => 'qtype_gear_preview',
-            'pick' => 'id_modelpick',
-            'model' => 'id_model',
-            'clip' => 'id_clip',
-            'cliplist' => 'qtype_gear_clips',
-            'parts' => 'id_correctparts',
-            'partlist' => 'qtype_gear_partlist',
-            'mode' => 'id_selectionmode',
-            'targetpoint' => 'id_targetpoint',
-            'camera' => 'id_camera',
-            'usecamera' => 'qtype_gear_usecamera',
-            'resetcamera' => 'qtype_gear_resetcamera',
-            'defaultclips' => $defaultclips,
-            'uploadedurl' => $uploadedurl,
-            'ariaLabel' => get_string('preview', 'qtype_gear'),
-            'loading' => get_string('loading', 'qtype_gear'),
-            'error' => get_string('error_load', 'qtype_gear'),
-            'partlistlabel' => get_string('partlist_label', 'qtype_gear'),
-        ]]);
+        $PAGE->requires->js_call_amd('qtype_gear/editpreview', 'init', ['qtype_gear_preview']);
     }
 
     /**
@@ -266,6 +247,10 @@ class qtype_gear_edit_form extends question_edit_form {
         $height = (int) ($fromform['height'] ?? 360);
         if ($height < 200 || $height > 800) {
             $errors['height'] = get_string('error_height', 'qtype_gear');
+        }
+        $camera = trim((string) ($fromform['camera'] ?? ''));
+        if ($camera !== '' && !qtype_gear_question::is_valid_camera($camera)) {
+            $errors['camera'] = get_string('error_camera', 'qtype_gear');
         }
         $mode = $fromform['selectionmode'] ?? 'single';
         if ($mode === 'point') {

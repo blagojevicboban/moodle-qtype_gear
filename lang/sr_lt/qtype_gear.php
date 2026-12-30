@@ -30,6 +30,7 @@ $string['clip'] = 'Animacioni klip';
 $string['correctparts'] = 'Tačan odgovor: {$a}';
 $string['correctparts_label'] = 'Tačni delovi';
 $string['correctparts_label_help'] = 'Imena delova koji su tačan odgovor, po jedno u redu. Kliknite na deo u pregledu da dodate njegovo ime. Velika i mala slova nisu bitna.';
+$string['error_camera'] = 'Unesite šest brojeva px,py,pz,tx,ty,tz ili kliknite na Koristi trenutni pogled.';
 $string['error_height'] = 'Visina mora biti između 200 i 800 piksela.';
 $string['error_load'] = '3D model nije mogao da se učita.';
 $string['error_model'] = 'Koristite library:datoteka.glb iz biblioteke ili .glb odnosno .gltf datoteku ovog sajta.';
