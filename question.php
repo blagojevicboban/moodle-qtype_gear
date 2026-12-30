@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * GEAR pick-a-part question.
+ * GEAR 3D pick-a-part / multi-part / 3D-point question.
  *
  * @package    qtype_gear
  * @copyright  2026 Boban Blagojević
@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/question/type/questionbase.php');
 
 /**
- * A GEAR question: the student answers by clicking a part of a 3D model; the response is the name of the part.
+ * A GEAR question: the student answers by clicking one part, multiple parts, or a 3D point on a model.
  *
  * @package    qtype_gear
  * @copyright  2026 Boban Blagojević
@@ -67,6 +67,21 @@ class qtype_gear_question extends question_graded_automatically {
     /** @var int Viewer height in pixels (200 to 800). */
     public $height = 360;
 
+    /** @var string Selection mode: single, multi or point. */
+    public $selectionmode = 'single';
+
+    /** @var string Target 3D point "x,y,z" for point mode. */
+    public $targetpoint = '';
+
+    /** @var float 3D distance tolerance radius for point mode. */
+    public $tolerance = 0.25;
+
+    /** @var string Human-readable aliases, "Mesh_Name = Display Name" per line. */
+    public $partaliases = '';
+
+    /** @var string Saved initial camera preset "px,py,pz,tx,ty,tz". */
+    public $camera = '';
+
     /**
      * Split a list of part names (one per line) into trimmed, non-empty names.
      *
@@ -85,31 +100,137 @@ class qtype_gear_question extends question_graded_automatically {
     }
 
     /**
+     * Split part names into a case-insensitive deduplicated list.
+     *
+     * @param string $text
+     * @return string[]
+     */
+    public static function split_unique_parts(string $text): array {
+        $seen = [];
+        $unique = [];
+        foreach (self::split_parts($text) as $part) {
+            $key = \core_text::strtolower($part);
+            if (!isset($seen[$key])) {
+                $seen[$key] = true;
+                $unique[] = $part;
+            }
+        }
+        return $unique;
+    }
+
+    /**
+     * Parse human-readable part aliases ("Mesh_Name = Display Name" per line) into a lowercase-keyed map.
+     *
+     * @param string $text
+     * @return array<string, string>
+     */
+    public static function parse_aliases(string $text): array {
+        $map = [];
+        foreach (preg_split('/\R/', $text) as $line) {
+            $pos = strpos($line, '=');
+            if ($pos === false) {
+                continue;
+            }
+            $mesh = trim(substr($line, 0, $pos));
+            $label = trim(substr($line, $pos + 1));
+            if ($mesh !== '' && $label !== '') {
+                $map[\core_text::strtolower($mesh)] = $label;
+            }
+        }
+        return $map;
+    }
+
+    /**
+     * Parse a 3D point string "x,y,z" into three finite floats, or null when invalid.
+     *
+     * @param string $text
+     * @return float[]|null
+     */
+    public static function parse_point(string $text): ?array {
+        $parts = array_map('trim', explode(',', trim($text)));
+        if (count($parts) !== 3) {
+            return null;
+        }
+        $coords = [];
+        foreach ($parts as $p) {
+            if ($p === '' || !is_numeric($p)) {
+                return null;
+            }
+            $val = (float) $p;
+            if (!is_finite($val)) {
+                return null;
+            }
+            $coords[] = $val;
+        }
+        return $coords;
+    }
+
+    /**
+     * Return the lowercase-keyed alias map for this question.
+     *
+     * @return array<string, string>
+     */
+    public function alias_map(): array {
+        return self::parse_aliases((string) $this->partaliases);
+    }
+
+    /**
+     * Return the human-readable display name for a mesh part name.
+     *
+     * @param string $name
+     * @return string
+     */
+    public function display_part_name(string $name): string {
+        $map = $this->alias_map();
+        $key = \core_text::strtolower(trim($name));
+        return $map[$key] ?? trim($name);
+    }
+
+    /**
+     * Normalised selection mode ('single', 'multi' or 'point').
+     *
+     * @return string
+     */
+    public function mode(): string {
+        return in_array($this->selectionmode, ['single', 'multi', 'point'], true) ? $this->selectionmode : 'single';
+    }
+
+    /**
      * The right part names of this question.
      *
      * @return string[]
      */
     public function right_parts(): array {
-        return self::split_parts($this->correctparts);
+        return self::split_unique_parts((string) $this->correctparts);
     }
 
     /**
-     * The response is one field: the name of the clicked part.
+     * The response is one field: the chosen part name, newline-separated part names, or 3D point coordinates.
      *
      * @return array
      */
     public function get_expected_data() {
-        return ['answer' => PARAM_TEXT];
+        return ['answer' => PARAM_RAW];
     }
 
     /**
-     * The first right part.
+     * A sample right response.
      *
      * @return array
      */
     public function get_correct_response() {
+        if ($this->mode() === 'point') {
+            $target = trim((string) $this->targetpoint);
+            return $target !== '' ? ['answer' => $target] : [];
+        }
         $parts = $this->right_parts();
-        return $parts ? ['answer' => $parts[0]] : [];
+        if (!$parts) {
+            return [];
+        }
+        if ($this->mode() === 'multi') {
+            return ['answer' => implode("\n", $parts)];
+        }
+        return ['answer' => $parts[0]];
     }
 
     /**
@@ -120,17 +241,35 @@ class qtype_gear_question extends question_graded_automatically {
      */
     public function summarise_response(array $response) {
         $answer = trim($response['answer'] ?? '');
-        return $answer === '' ? null : $answer;
+        if ($answer === '') {
+            return null;
+        }
+        if ($this->mode() === 'point') {
+            $pt = self::parse_point($answer);
+            return $pt ? sprintf('(%.3f, %.3f, %.3f)', $pt[0], $pt[1], $pt[2]) : $answer;
+        }
+        if ($this->mode() === 'multi') {
+            $labels = array_map([$this, 'display_part_name'], self::split_unique_parts($answer));
+            return implode(', ', $labels);
+        }
+        return $this->display_part_name($answer);
     }
 
     /**
-     * Whether the student chose a part.
+     * Whether the student chose a part or point.
      *
      * @param array $response
      * @return bool
      */
     public function is_complete_response(array $response) {
-        return trim($response['answer'] ?? '') !== '';
+        $answer = trim($response['answer'] ?? '');
+        if ($answer === '') {
+            return false;
+        }
+        if ($this->mode() === 'point') {
+            return self::parse_point($answer) !== null;
+        }
+        return count(self::split_unique_parts($answer)) > 0;
     }
 
     /**
@@ -174,15 +313,69 @@ class qtype_gear_question extends question_graded_automatically {
     }
 
     /**
-     * Grade a response: full mark for a right part, nothing otherwise.
+     * Grade a response according to the selection mode (single, multi with partial credit, or 3D point).
      *
      * @param array $response
      * @return array [fraction, state]
      */
     public function grade_response(array $response) {
         $answer = trim($response['answer'] ?? '');
-        $fraction = ($answer !== '' && $this->is_right_part($answer)) ? 1.0 : 0.0;
+        if ($answer === '') {
+            return [0.0, question_state::$gradedwrong];
+        }
+        $mode = $this->mode();
+        if ($mode === 'point') {
+            $target = self::parse_point((string) $this->targetpoint);
+            $picked = self::parse_point($answer);
+            if (!$target || !$picked) {
+                return [0.0, question_state::$gradedwrong];
+            }
+            $dx = $picked[0] - $target[0];
+            $dy = $picked[1] - $target[1];
+            $dz = $picked[2] - $target[2];
+            $dist = sqrt($dx * $dx + $dy * $dy + $dz * $dz);
+            $tol = max(0.0001, (float) $this->tolerance);
+            $fraction = $dist <= $tol ? 1.0 : 0.0;
+            return [$fraction, question_state::graded_state_for_fraction($fraction)];
+        }
+        if ($mode === 'multi') {
+            $right = $this->right_parts();
+            if (!$right) {
+                return [0.0, question_state::$gradedwrong];
+            }
+            $picked = self::split_unique_parts($answer);
+            $hits = 0;
+            $wrong = 0;
+            foreach ($picked as $part) {
+                if ($this->is_right_part($part)) {
+                    $hits++;
+                } else {
+                    $wrong++;
+                }
+            }
+            $fraction = max(0.0, min(1.0, ($hits - $wrong) / count($right)));
+            return [$fraction, question_state::graded_state_for_fraction($fraction)];
+        }
+        $fraction = $this->is_right_part($answer) ? 1.0 : 0.0;
         return [$fraction, question_state::graded_state_for_fraction($fraction)];
+    }
+
+    /**
+     * Classify a response for Quiz Statistics / Responses reports (groups both right and wrong picks).
+     *
+     * @param array $response
+     * @return array
+     */
+    public function classify_response(array $response) {
+        if (!$this->is_complete_response($response)) {
+            return [$this->id => question_classified_response::no_response()];
+        }
+        $summary = $this->summarise_response($response);
+        [$fraction] = $this->grade_response($response);
+        $classid = $this->mode() === 'point'
+            ? ($fraction >= 1.0 ? 'hit' : 'miss')
+            : \core_text::strtolower(trim($response['answer']));
+        return [$this->id => new question_classified_response($classid, $summary, $fraction)];
     }
 
     /**
@@ -191,7 +384,13 @@ class qtype_gear_question extends question_graded_automatically {
      * @return string
      */
     public function get_right_answer_summary() {
-        return implode(' / ', $this->right_parts());
+        if ($this->mode() === 'point') {
+            $pt = self::parse_point((string) $this->targetpoint);
+            return $pt ? sprintf('(%.3f, %.3f, %.3f)', $pt[0], $pt[1], $pt[2]) : trim((string) $this->targetpoint);
+        }
+        $labels = array_map([$this, 'display_part_name'], $this->right_parts());
+        $separator = $this->mode() === 'multi' ? ', ' : ' / ';
+        return implode($separator, $labels);
     }
 
     /**

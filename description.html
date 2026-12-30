@@ -4,11 +4,11 @@
 <a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
 <a href="https://github.com/blagojevicboban/moodle-qtype_gear" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
 </div>
-<p><strong>What's new in 1.0.0</strong></p>
+<p><strong>What's new in 1.1.0</strong></p>
 <ul>
-<li><strong>Colour-coded visual review:</strong> incorrect student picks are highlighted in red while the right parts are highlighted in green on the 3D model, with a clear legend.</li>
-<li><strong>Portable custom 3D models:</strong> upload a .glb or .gltf file directly into the question so it travels with course backups and Moodle XML exports.</li>
-<li><strong>Faster authoring and multi-question quizzes:</strong> clickable list of all model parts in the editing form, configurable viewer height, and lazy WebGL pooling for multi-question quiz pages. Maturity raised to stable.</li>
+<li><strong>Multi-part questions with partial credit:</strong> ask students to select several parts on a 3D model and award partial credit automatically.</li>
+<li><strong>3D point mode for single-mesh models:</strong> place a 3D target point with a tolerance radius so even single-mesh glTF models work in quizzes.</li>
+<li><strong>Part display aliases, saved camera views and statistics:</strong> map internal mesh names to readable labels, save the starting camera angle from the preview, and see per-part response statistics.</li>
 </ul>
 <p><strong>Core capabilities</strong></p>
 <ul>
@@ -28,8 +28,8 @@
 <p><strong>Requirements</strong></p>
 <ul>
 <li>Moodle 4.5 to 5.3.</li>
-<li>GEAR (mod_gear) 5.1.0 or later.</li>
-<li>The GEAR 3D model filter (filter_gear) 1.0.0 or later, which holds the viewer code the question uses.</li>
+<li>GEAR (mod_gear) 5.2.0 or later.</li>
+<li>The GEAR 3D model filter (filter_gear) 1.1.0 or later, which holds the viewer code the question uses.</li>
 <li>No external server or browser plugin required.</li>
 </ul>
 <p><strong>Links</strong></p>

@@ -41,7 +41,10 @@ class qtype_gear extends question_type {
      * @return array
      */
     public function extra_question_fields(): array {
-        return ['qtype_gear_options', 'model', 'clip', 'correctparts', 'hidepartname', 'height'];
+        return [
+            'qtype_gear_options', 'model', 'clip', 'correctparts', 'hidepartname', 'height',
+            'selectionmode', 'targetpoint', 'tolerance', 'partaliases', 'camera',
+        ];
     }
 
     /**
@@ -66,6 +69,13 @@ class qtype_gear extends question_type {
             $height = 360;
         }
         $question->height = $height;
+        $mode = $question->selectionmode ?? 'single';
+        $question->selectionmode = in_array($mode, ['single', 'multi', 'point'], true) ? $mode : 'single';
+        $tol = (float) ($question->tolerance ?? 0.25);
+        $question->tolerance = $tol > 0 ? $tol : 0.25;
+        $question->targetpoint = trim((string) ($question->targetpoint ?? ''));
+        $question->partaliases = (string) ($question->partaliases ?? '');
+        $question->camera = trim((string) ($question->camera ?? ''));
         parent::save_question_options($question);
         $options = $DB->get_record('qtype_gear_options', ['questionid' => $question->id], '*', MUST_EXIST);
         $options = $this->save_combined_feedback_helper($options, $question, $question->context, false);
@@ -121,13 +131,15 @@ class qtype_gear extends question_type {
      */
     public function export_to_xml($question, qformat_xml $format, $extra = null) {
         $xml = '';
-        foreach (['model', 'clip', 'correctparts'] as $field) {
+        foreach (['model', 'clip', 'correctparts', 'selectionmode', 'targetpoint', 'partaliases', 'camera'] as $field) {
             $xml .= "    <{$field}>" . $format->xml_escape($question->options->$field ?? '') . "</{$field}>\n";
         }
         $hide = (int) ($question->options->hidepartname ?? 1);
         $height = (int) ($question->options->height ?? 360);
+        $tolerance = (float) ($question->options->tolerance ?? 0.25);
         $xml .= "    <hidepartname>{$hide}</hidepartname>\n";
         $xml .= "    <height>{$height}</height>\n";
+        $xml .= "    <tolerance>{$tolerance}</tolerance>\n";
         if (!empty($question->id) && !empty($question->contextid)) {
             $fs = get_file_storage();
             $files = $fs->get_area_files(
@@ -162,12 +174,16 @@ class qtype_gear extends question_type {
         }
         $imported = $format->import_headers($data);
         $imported->qtype = $this->name();
-        foreach (['model', 'clip', 'correctparts'] as $field) {
+        foreach (['model', 'clip', 'correctparts', 'targetpoint', 'partaliases', 'camera'] as $field) {
             $imported->$field = $format->getpath($data, ['#', $field, 0, '#'], '');
         }
+        $mode = $format->getpath($data, ['#', 'selectionmode', 0, '#'], 'single');
+        $imported->selectionmode = in_array($mode, ['single', 'multi', 'point'], true) ? $mode : 'single';
         $imported->hidepartname = (int) $format->getpath($data, ['#', 'hidepartname', 0, '#'], 1);
         $height = (int) $format->getpath($data, ['#', 'height', 0, '#'], 360);
         $imported->height = ($height >= 200 && $height <= 800) ? $height : 360;
+        $tol = (float) $format->getpath($data, ['#', 'tolerance', 0, '#'], 0.25);
+        $imported->tolerance = $tol > 0 ? $tol : 0.25;
         if (!empty($data['#']['file'])) {
             $imported->modelfile = $format->import_files_as_draft($data['#']['file']);
         }

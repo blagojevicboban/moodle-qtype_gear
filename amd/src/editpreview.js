@@ -15,7 +15,7 @@
 
 /**
  * Teacher side: live 3D preview in the editing form, clickable list of all model parts,
- * auto-detected animation clips and multi-part highlight sync with correctparts.
+ * 3D target point picker, saved camera view buttons and auto-detected animation clips.
  *
  * @module     qtype_gear/editpreview
  * @copyright  2026 Boban Blagojević
@@ -52,10 +52,24 @@ const showStatus = (container, message) => {
 const readParts = (textarea) => textarea.value.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
 
 /**
+ * Parse a "x,y,z" point string into [x, y, z] or null.
+ *
+ * @param {string} value
+ * @returns {number[]|null}
+ */
+const parsePoint = (value) => {
+    const coords = (value || '').split(',').map((s) => Number(s.trim()));
+    if (coords.length !== 3 || coords.some((n) => !Number.isFinite(n))) {
+        return null;
+    }
+    return coords;
+};
+
+/**
  * Initialise the preview.
  *
- * @param {Object} config viewer, pick, model, clip, cliplist, parts, partlist, defaultclips,
- *   uploadedurl, ariaLabel, loading, error, partlistlabel
+ * @param {Object} config viewer, pick, model, clip, cliplist, parts, partlist, mode,
+ *   targetpoint, camera, usecamera, resetcamera, defaultclips, uploadedurl, ariaLabel, loading, error, partlistlabel
  */
 export const init = (config) => {
     const container = document.getElementById(config.viewer);
@@ -65,6 +79,11 @@ export const init = (config) => {
     const cliplist = config.cliplist ? document.getElementById(config.cliplist) : null;
     const parts = document.getElementById(config.parts);
     const partlist = config.partlist ? document.getElementById(config.partlist) : null;
+    const modeSelect = config.mode ? document.getElementById(config.mode) : null;
+    const targetInput = config.targetpoint ? document.getElementById(config.targetpoint) : null;
+    const cameraInput = config.camera ? document.getElementById(config.camera) : null;
+    const useCameraBtn = config.usecamera ? document.getElementById(config.usecamera) : null;
+    const resetCameraBtn = config.resetcamera ? document.getElementById(config.resetcamera) : null;
     const defaultClips = config.defaultclips || {};
     if (!container || !model || !parts) {
         return;
@@ -72,7 +91,28 @@ export const init = (config) => {
     let viewer = null;
     let token = 0;
 
-    const syncHighlights = () => {
+    const currentMode = () => (modeSelect ? modeSelect.value : 'single');
+
+    const syncVisuals = () => {
+        if (currentMode() === 'point') {
+            if (partlist) {
+                partlist.hidden = true;
+            }
+            if (viewer && viewer.clear) {
+                viewer.clear();
+            }
+            const pt = targetInput ? parsePoint(targetInput.value) : null;
+            if (viewer && viewer.setMarkers) {
+                viewer.setMarkers(pt ? [{position: pt, color: COLOR_CORRECT}] : [], -1);
+            }
+            return;
+        }
+        if (partlist) {
+            partlist.hidden = false;
+        }
+        if (viewer && viewer.setMarkers) {
+            viewer.setMarkers([], -1);
+        }
         const selected = readParts(parts);
         if (viewer) {
             if (viewer.highlightMany) {
@@ -105,7 +145,7 @@ export const init = (config) => {
             lines.splice(idx, 1);
         }
         parts.value = lines.join('\n');
-        syncHighlights();
+        syncVisuals();
     };
 
     const renderPartList = (modelParts) => {
@@ -134,7 +174,7 @@ export const init = (config) => {
             wrap.appendChild(btn);
         });
         partlist.appendChild(wrap);
-        syncHighlights();
+        syncVisuals();
     };
 
     const updateClipList = (clips) => {
@@ -163,7 +203,7 @@ export const init = (config) => {
             viewer.destroy();
             viewer = null;
         }
-        const source = config.uploadedurl && (!model.value.trim() || pick && pick.value === 'custom')
+        const source = config.uploadedurl && (!model.value.trim() || (pick && pick.value === 'custom'))
             ? config.uploadedurl
             : model.value;
         const url = resolveSource(source);
@@ -181,8 +221,17 @@ export const init = (config) => {
             created = await mount(container, {
                 url,
                 clip: clip ? clip.value : '',
+                camera: cameraInput ? cameraInput.value.trim() : '',
                 label: config.ariaLabel || '',
-                onpick: (name) => {
+                onpick: (name, mesh, hit) => {
+                    if (currentMode() === 'point') {
+                        if (hit && hit.point && targetInput) {
+                            const r = (n) => Math.round(n * 1000) / 1000;
+                            targetInput.value = [r(hit.point.x), r(hit.point.y), r(hit.point.z)].join(',');
+                            syncVisuals();
+                        }
+                        return;
+                    }
                     if (!name) {
                         return;
                     }
@@ -191,7 +240,7 @@ export const init = (config) => {
                         lines.push(name);
                         parts.value = lines.join('\n');
                     }
-                    syncHighlights();
+                    syncVisuals();
                 },
             });
             if (loadingBox) {
@@ -215,7 +264,7 @@ export const init = (config) => {
         viewer = created;
         updateClipList(created.clips ? created.clips() : []);
         renderPartList(created.parts ? created.parts() : []);
-        syncHighlights();
+        syncVisuals();
     };
 
     if (pick) {
@@ -237,6 +286,25 @@ export const init = (config) => {
     if (clip) {
         clip.addEventListener('change', render);
     }
-    parts.addEventListener('input', syncHighlights);
+    if (modeSelect) {
+        modeSelect.addEventListener('change', syncVisuals);
+    }
+    if (targetInput) {
+        targetInput.addEventListener('input', syncVisuals);
+    }
+    if (useCameraBtn && cameraInput) {
+        useCameraBtn.addEventListener('click', () => {
+            if (viewer && viewer.getCamera) {
+                cameraInput.value = viewer.getCamera().join(',');
+            }
+        });
+    }
+    if (resetCameraBtn && cameraInput) {
+        resetCameraBtn.addEventListener('click', () => {
+            cameraInput.value = '';
+            render();
+        });
+    }
+    parts.addEventListener('input', syncVisuals);
     render();
 };

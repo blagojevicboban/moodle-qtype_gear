@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Editing form for GEAR pick-a-part questions.
+ * Editing form for GEAR 3D questions (single part, multi-part or 3D point).
  *
  * @package    qtype_gear
  * @copyright  2026 Boban Blagojević
@@ -23,8 +23,8 @@
  */
 
 /**
- * GEAR question editing form: the model (library, URL or uploaded glTF), animation, height and right parts,
- * with a live preview and clickable list of all model parts.
+ * GEAR question editing form: model, animation, height, camera preset, selection mode,
+ * right parts or 3D target point, and human-readable part aliases.
  *
  * @package    qtype_gear
  * @copyright  2026 Boban Blagojević
@@ -91,11 +91,38 @@ class qtype_gear_edit_form extends question_edit_form {
         $mform->setDefault('height', 360);
         $mform->addHelpButton('height', 'height', 'qtype_gear');
 
+        $modes = [
+            'single' => get_string('mode_single', 'qtype_gear'),
+            'multi' => get_string('mode_multi', 'qtype_gear'),
+            'point' => get_string('mode_point', 'qtype_gear'),
+        ];
+        $mform->addElement('select', 'selectionmode', get_string('selectionmode', 'qtype_gear'), $modes);
+        $mform->setDefault('selectionmode', 'single');
+        $mform->addHelpButton('selectionmode', 'selectionmode', 'qtype_gear');
+
+        $cambuttons = html_writer::div(
+            html_writer::tag('button', get_string('usecamera', 'qtype_gear'), [
+                'type' => 'button',
+                'id' => 'qtype_gear_usecamera',
+                'class' => 'btn btn-sm btn-outline-secondary me-2',
+            ]) .
+            html_writer::tag('button', get_string('resetcamera', 'qtype_gear'), [
+                'type' => 'button',
+                'id' => 'qtype_gear_resetcamera',
+                'class' => 'btn btn-sm btn-outline-secondary',
+            ]),
+            'mt-2'
+        );
         $previewhtml = html_writer::div('', 'qtype-gear-editpreview', ['id' => 'qtype_gear_preview', 'style' => 'height: 320px'])
             . html_writer::tag('datalist', '', ['id' => 'qtype_gear_clips'])
+            . $cambuttons
             . html_writer::div(get_string('preview_help', 'qtype_gear'), 'form-text')
             . html_writer::div('', 'qtype-gear-partlist mt-2', ['id' => 'qtype_gear_partlist']);
         $mform->addElement('static', 'gearpreview', get_string('preview', 'qtype_gear'), $previewhtml);
+
+        $mform->addElement('text', 'camera', get_string('camera', 'qtype_gear'), ['size' => 50]);
+        $mform->setType('camera', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('camera', 'camera', 'qtype_gear');
 
         $mform->addElement(
             'textarea',
@@ -104,12 +131,34 @@ class qtype_gear_edit_form extends question_edit_form {
             ['rows' => 4, 'cols' => 40]
         );
         $mform->setType('correctparts', PARAM_TEXT);
-        $mform->addRule('correctparts', null, 'required', null, 'client');
         $mform->addHelpButton('correctparts', 'correctparts_label', 'qtype_gear');
+        $mform->hideIf('correctparts', 'selectionmode', 'eq', 'point');
+
+        $mform->addElement('text', 'targetpoint', get_string('targetpoint', 'qtype_gear'), ['size' => 30]);
+        $mform->setType('targetpoint', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('targetpoint', 'targetpoint', 'qtype_gear');
+        $mform->hideIf('targetpoint', 'selectionmode', 'neq', 'point');
+
+        $mform->addElement('text', 'tolerance', get_string('tolerance', 'qtype_gear'), ['size' => 10]);
+        $mform->setType('tolerance', PARAM_FLOAT);
+        $mform->setDefault('tolerance', 0.25);
+        $mform->addHelpButton('tolerance', 'tolerance', 'qtype_gear');
+        $mform->hideIf('tolerance', 'selectionmode', 'neq', 'point');
+
+        $mform->addElement(
+            'textarea',
+            'partaliases',
+            get_string('partaliases', 'qtype_gear'),
+            ['rows' => 3, 'cols' => 40]
+        );
+        $mform->setType('partaliases', PARAM_TEXT);
+        $mform->addHelpButton('partaliases', 'partaliases', 'qtype_gear');
+        $mform->hideIf('partaliases', 'selectionmode', 'eq', 'point');
 
         $mform->addElement('advcheckbox', 'hidepartname', get_string('hidepartname', 'qtype_gear'));
         $mform->setDefault('hidepartname', 1);
         $mform->addHelpButton('hidepartname', 'hidepartname', 'qtype_gear');
+        $mform->hideIf('hidepartname', 'selectionmode', 'eq', 'point');
 
         $this->add_combined_feedback_fields(false);
         $this->add_interactive_settings();
@@ -147,6 +196,11 @@ class qtype_gear_edit_form extends question_edit_form {
             'cliplist' => 'qtype_gear_clips',
             'parts' => 'id_correctparts',
             'partlist' => 'qtype_gear_partlist',
+            'mode' => 'id_selectionmode',
+            'targetpoint' => 'id_targetpoint',
+            'camera' => 'id_camera',
+            'usecamera' => 'qtype_gear_usecamera',
+            'resetcamera' => 'qtype_gear_resetcamera',
             'defaultclips' => $defaultclips,
             'uploadedurl' => $uploadedurl,
             'ariaLabel' => get_string('preview', 'qtype_gear'),
@@ -197,7 +251,7 @@ class qtype_gear_edit_form extends question_edit_form {
     }
 
     /**
-     * Check the model source, viewer height and the list of right parts.
+     * Check the model source, viewer height, selection mode target and right parts.
      *
      * @param array $fromform
      * @param array $files
@@ -213,8 +267,18 @@ class qtype_gear_edit_form extends question_edit_form {
         if ($height < 200 || $height > 800) {
             $errors['height'] = get_string('error_height', 'qtype_gear');
         }
-        if (!qtype_gear_question::split_parts($fromform['correctparts'] ?? '')) {
-            $errors['correctparts'] = get_string('error_noparts', 'qtype_gear');
+        $mode = $fromform['selectionmode'] ?? 'single';
+        if ($mode === 'point') {
+            if (qtype_gear_question::parse_point((string) ($fromform['targetpoint'] ?? '')) === null) {
+                $errors['targetpoint'] = get_string('error_targetpoint', 'qtype_gear');
+            }
+            if ((float) ($fromform['tolerance'] ?? 0) <= 0) {
+                $errors['tolerance'] = get_string('error_tolerance', 'qtype_gear');
+            }
+        } else {
+            if (!qtype_gear_question::split_parts($fromform['correctparts'] ?? '')) {
+                $errors['correctparts'] = get_string('error_noparts', 'qtype_gear');
+            }
         }
         return $errors;
     }

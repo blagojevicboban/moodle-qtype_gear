@@ -13,6 +13,11 @@
         <FIELD NAME="correctparts" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Names of the right parts, one per line"/>
         <FIELD NAME="hidepartname" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Hide the part name while the student is answering"/>
         <FIELD NAME="height" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="360" SEQUENCE="false" COMMENT="Viewer height in pixels (200 to 800)"/>
+        <FIELD NAME="selectionmode" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="single" SEQUENCE="false" COMMENT="Selection mode: single, multi or point"/>
+        <FIELD NAME="targetpoint" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Target 3D point x,y,z for point mode"/>
+        <FIELD NAME="tolerance" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0.2500" SEQUENCE="false" DECIMALS="4" COMMENT="3D distance tolerance radius for point mode"/>
+        <FIELD NAME="partaliases" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Human-readable part aliases, Mesh = Label per line"/>
+        <FIELD NAME="camera" TYPE="char" LENGTH="120" NOTNULL="false" SEQUENCE="false" COMMENT="Saved initial camera preset px,py,pz,tx,ty,tz"/>
         <FIELD NAME="correctfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="correctfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
         <FIELD NAME="partiallycorrectfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>

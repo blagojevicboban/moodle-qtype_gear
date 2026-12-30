@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0] - 2026-12-30
+- Added: multi-part selection mode (`selectionmode = multi`) with partial credit grading that activates `partiallycorrectfeedback`.
+- Added: 3D point / hotspot mode (`selectionmode = point`) with Euclidean distance tolerance for single-mesh models without named parts.
+- Added: human-readable part display aliases (`Mesh_Name = Display Name`) shown in summaries, reviews and quiz statistics.
+- Added: saved starting camera view (`Use current view` / `Reset view`) in the editing preview (requires `mod_gear` 5.2.0 and `filter_gear` 1.1.0).
+- Added: response classification (`classify_response()`) for per-part Quiz Statistics reports, including wrong picks.
+
 ## [1.0.0] - 2026-12-30
 - Added: colour-coded visual review highlighting (green for right parts, red for an incorrect student pick, with a colour legend).
 - Added: lazy WebGL mounting and shared viewer pool so multi-question quiz pages stay responsive without losing WebGL contexts.

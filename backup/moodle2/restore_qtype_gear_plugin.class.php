@@ -58,6 +58,12 @@ class restore_qtype_gear_plugin extends restore_qtype_plugin {
             if (!isset($data->height)) {
                 $data->height = 360;
             }
+            if (!isset($data->selectionmode)) {
+                $data->selectionmode = 'single';
+            }
+            if (!isset($data->tolerance)) {
+                $data->tolerance = 0.25;
+            }
             $newid = $DB->insert_record('qtype_gear_options', $data);
             $this->set_mapping('qtype_gear_options', $oldid, $newid);
         }

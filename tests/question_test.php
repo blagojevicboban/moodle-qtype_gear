@@ -94,7 +94,57 @@ final class question_test extends \advanced_testcase {
         $qtype = new \qtype_gear();
         $fields = $qtype->extra_question_fields();
         $this->assertContains('hidepartname', $fields);
+        $this->assertContains('selectionmode', $fields);
+        $this->assertContains('partaliases', $fields);
+        $this->assertContains('camera', $fields);
         $question = $this->make();
         $this->assertSame(1, $question->hidepartname);
+    }
+
+    /**
+     * Multi-part mode grades partial credit and penalises wrong extra picks.
+     */
+    public function test_multi_part_partial_grading(): void {
+        $question = $this->make();
+        $question->selectionmode = 'multi';
+        $question->correctparts = "Aorta\nLeft_Ventricle";
+
+        $this->assertSame(1.0, $question->grade_response(['answer' => "Aorta\nLeft_Ventricle"])[0]);
+        $this->assertSame(0.5, $question->grade_response(['answer' => 'Aorta'])[0]);
+        $this->assertSame(\question_state::$gradedpartial, $question->grade_response(['answer' => 'Aorta'])[1]);
+        $this->assertSame(0.5, $question->grade_response(['answer' => "Aorta\nLeft_Ventricle\nWrong_Part"])[0]);
+        $this->assertSame(0.0, $question->grade_response(['answer' => 'Wrong_Part'])[0]);
+    }
+
+    /**
+     * 3D point mode grades by Euclidean distance to targetpoint within tolerance.
+     */
+    public function test_point_mode_grading(): void {
+        $question = $this->make();
+        $question->selectionmode = 'point';
+        $question->targetpoint = '1.0, 2.0, -0.5';
+        $question->tolerance = 0.25;
+
+        $this->assertSame(1.0, $question->grade_response(['answer' => '1.1,2.1,-0.5'])[0]);
+        $this->assertSame(0.0, $question->grade_response(['answer' => '1.5,2.0,-0.5'])[0]);
+        $this->assertFalse($question->is_complete_response(['answer' => 'not-a-point']));
+        $this->assertTrue($question->is_complete_response(['answer' => '1,2,3']));
+    }
+
+    /**
+     * Part aliases replace internal mesh names in summaries and response classification.
+     */
+    public function test_part_aliases_and_classification(): void {
+        $question = $this->make();
+        $question->id = 42;
+        $question->partaliases = "Aorta = Main artery\nleft ventricle = Left heart chamber";
+
+        $this->assertSame('Main artery / Left heart chamber', $question->get_right_answer_summary());
+        $this->assertSame('Main artery', $question->summarise_response(['answer' => 'aorta']));
+
+        $classified = $question->classify_response(['answer' => 'Vena_Cava']);
+        $this->assertArrayHasKey(42, $classified);
+        $this->assertSame('vena_cava', $classified[42]->responseclassid);
+        $this->assertSame(0.0, $classified[42]->fraction);
     }
 }

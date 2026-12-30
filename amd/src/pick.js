@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Student side of the GEAR question: lazy-mount the 3D model with a WebGL pool, put the clicked part into the response,
- * and show colour-coded highlights during review.
+ * Student side of the GEAR question: lazy-mount the 3D model with a WebGL pool, support single-part,
+ * multi-part and 3D-point modes, human-readable part aliases, saved camera views and colour-coded review.
  *
  * @module     qtype_gear/pick
  * @copyright  2026 Boban Blagojević
@@ -50,39 +50,152 @@ const showStatus = (container, message) => {
 };
 
 /**
- * Apply the appropriate highlight(s) for attempt or review mode.
+ * Split newline-separated part names into a deduplicated list.
+ *
+ * @param {string} value
+ * @returns {string[]}
+ */
+const splitParts = (value) => {
+    const seen = new Set();
+    const out = [];
+    (value || '').split(/\r?\n/).forEach((line) => {
+        const trimmed = line.trim();
+        if (trimmed && !seen.has(trimmed.toLowerCase())) {
+            seen.add(trimmed.toLowerCase());
+            out.push(trimmed);
+        }
+    });
+    return out;
+};
+
+/**
+ * Parse a "x,y,z" point string into [x, y, z] or null.
+ *
+ * @param {string} value
+ * @returns {number[]|null}
+ */
+const parsePoint = (value) => {
+    const parts = (value || '').split(',').map((s) => Number(s.trim()));
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+        return null;
+    }
+    return parts;
+};
+
+/**
+ * Look up a human-readable alias for a mesh part name.
+ *
+ * @param {string} name
+ * @param {Object} aliases
+ * @returns {string}
+ */
+const displayName = (name, aliases) => {
+    const key = (name || '').trim().toLowerCase();
+    return (aliases && aliases[key]) ? aliases[key] : name;
+};
+
+/**
+ * Render 3D markers for point selection mode.
  *
  * @param {Object} viewer Handle from mod_gear/embed
  * @param {Object} config Question config
- * @param {string} currentValue Currently selected part name
+ * @param {string} currentValue Current input value
  */
-const applyHighlights = (viewer, config, currentValue) => {
-    if (config.readonly && (config.correctness || (config.rightparts && config.rightparts.length))) {
-        const items = [];
-        if (Array.isArray(config.rightparts)) {
-            config.rightparts.forEach((name) => {
-                items.push({name, color: COLOR_CORRECT});
-            });
+const applyPointVisuals = (viewer, config, currentValue) => {
+    const markers = [];
+    const picked = parsePoint(currentValue);
+    const target = parsePoint(config.targetpoint);
+    if (config.readonly && target) {
+        markers.push({position: target, color: COLOR_CORRECT});
+    }
+    if (picked) {
+        let color = COLOR_CORRECT;
+        if (config.readonly && config.correctness && !config.iscorrect) {
+            color = COLOR_WRONG;
         }
-        if (currentValue) {
+        markers.push({position: picked, color});
+    }
+    if (viewer.setMarkers) {
+        viewer.setMarkers(markers, -1);
+    }
+};
+
+/**
+ * Apply highlights or 3D markers for attempt or review mode.
+ *
+ * @param {Object} viewer Handle from mod_gear/embed
+ * @param {Object} config Question config
+ * @param {string} currentValue Current input value
+ */
+const applyVisuals = (viewer, config, currentValue) => {
+    const mode = config.mode || 'single';
+    if (mode === 'point') {
+        applyPointVisuals(viewer, config, currentValue);
+        return;
+    }
+
+    let pickedList = [];
+    if (mode === 'multi') {
+        pickedList = splitParts(currentValue);
+    } else if (currentValue) {
+        pickedList = [currentValue];
+    }
+    const rightSet = new Set((config.rightparts || []).map((p) => p.toLowerCase()));
+    if (config.readonly && (config.correctness || rightSet.size > 0)) {
+        const items = [];
+        (config.rightparts || []).forEach((name) => {
+            items.push({name, color: COLOR_CORRECT});
+        });
+        pickedList.forEach((name) => {
             let color = COLOR_CORRECT;
             if (config.correctness && !config.iscorrect) {
-                color = COLOR_WRONG;
+                color = rightSet.has(name.toLowerCase()) ? COLOR_CORRECT : COLOR_WRONG;
             }
-            items.push({name: currentValue, color});
-        }
+            items.push({name, color});
+        });
         if (viewer.highlightMany) {
             viewer.highlightMany(items);
-        } else if (currentValue) {
-            viewer.highlight(currentValue);
         }
         return;
     }
-    if (currentValue) {
-        viewer.highlight(currentValue, COLOR_CORRECT);
+    if (pickedList.length && viewer.highlightMany) {
+        viewer.highlightMany(pickedList.map((name) => ({name, color: COLOR_CORRECT})));
+    } else if (pickedList.length) {
+        viewer.highlight(pickedList[0], COLOR_CORRECT);
     } else {
         viewer.clear();
     }
+};
+
+/**
+ * Format the text label shown beneath the 3D viewer.
+ *
+ * @param {string} value
+ * @param {Object} config
+ * @returns {string}
+ */
+const formatLabel = (value, config) => {
+    if (!value) {
+        return config.none;
+    }
+    const mode = config.mode || 'single';
+    if (mode === 'point') {
+        return config.pointselected || value;
+    }
+    if (mode === 'multi') {
+        const list = splitParts(value);
+        if (!list.length) {
+            return config.none;
+        }
+        if (config.hidepartname) {
+            return (config.partsselected || '{a}').replace('{a}', String(list.length));
+        }
+        return list.map((n) => displayName(n, config.aliases)).join(', ');
+    }
+    if (config.hidepartname) {
+        return config.partselected || value;
+    }
+    return displayName(value, config.aliases);
 };
 
 /**
@@ -139,8 +252,9 @@ const getObserver = () => {
 /**
  * Initialise one question.
  *
- * @param {Object} config viewer, input, label, clear, source, clip, readonly, selected,
- *   correctness, iscorrect, rightparts, hidepartname, ariaLabel, none, partselected, loading, error
+ * @param {Object} config viewer, input, label, clear, source, clip, camera, mode, readonly, selected,
+ *   correctness, iscorrect, rightparts, targetpoint, aliases, hidepartname, ariaLabel,
+ *   none, partselected, partsselected, pointselected, loading, error
  */
 export const init = (config) => {
     const container = document.getElementById(config.viewer);
@@ -158,6 +272,7 @@ export const init = (config) => {
         return;
     }
 
+    const mode = config.mode || 'single';
     let viewer = null;
     const setViewer = (v) => {
         viewer = v;
@@ -166,17 +281,13 @@ export const init = (config) => {
     const updateSelection = (value) => {
         input.value = value;
         if (label) {
-            if (!value) {
-                label.textContent = config.none;
-            } else {
-                label.textContent = config.hidepartname ? (config.partselected || value) : value;
-            }
+            label.textContent = formatLabel(value, config);
         }
         if (clearButton) {
             clearButton.hidden = !value;
         }
         if (viewer) {
-            applyHighlights(viewer, config, value);
+            applyVisuals(viewer, config, value);
         }
         input.dispatchEvent(new Event('change', {bubbles: true}));
     };
@@ -187,6 +298,35 @@ export const init = (config) => {
         });
     }
 
+    const handlePick = (name, hit) => {
+        if (config.readonly) {
+            return;
+        }
+        if (mode === 'point') {
+            if (!hit || !hit.point) {
+                return;
+            }
+            const r = (n) => Math.round(n * 1000) / 1000;
+            updateSelection([r(hit.point.x), r(hit.point.y), r(hit.point.z)].join(','));
+            return;
+        }
+        if (mode === 'multi') {
+            if (!name) {
+                return;
+            }
+            const list = splitParts(input.value);
+            const idx = list.findIndex((p) => p.toLowerCase() === name.toLowerCase());
+            if (idx === -1) {
+                list.push(name);
+            } else {
+                list.splice(idx, 1);
+            }
+            updateSelection(list.join('\n'));
+            return;
+        }
+        updateSelection(name || '');
+    };
+
     const start = async() => {
         evictIfNeeded();
         const loadingBox = config.loading ? showStatus(container, config.loading) : null;
@@ -194,6 +334,7 @@ export const init = (config) => {
             const created = await mount(container, {
                 url,
                 clip: config.clip,
+                camera: config.camera || '',
                 label: config.ariaLabel || '',
                 oncontextlost: () => {
                     const idx = pool.findIndex((item) => item.container === container);
@@ -205,19 +346,14 @@ export const init = (config) => {
                         showStatus(container, config.error);
                     }
                 },
-                onpick: (name) => {
-                    if (config.readonly) {
-                        return;
-                    }
-                    updateSelection(name || '');
-                },
+                onpick: (name, mesh, hit) => handlePick(name, hit),
             });
             if (loadingBox) {
                 loadingBox.remove();
             }
             viewer = created;
             pool.push({container, viewer: created, setViewer, startFn: start});
-            applyHighlights(created, config, input.value || config.selected || '');
+            applyVisuals(created, config, input.value || config.selected || '');
         } catch (e) {
             window.console.error('qtype_gear: model could not be loaded', e);
             if (config.error) {
