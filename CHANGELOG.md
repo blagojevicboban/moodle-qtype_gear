@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.2.0] - 2027-01-01
+- New option *Lab Tutor hints* of a question: with the plugin `local_labtutor` 0.8.0 or later installed and switched on, students can ask for hints on that question, also in a quiz. Off by default. The option is kept in Moodle XML and in backups.
+
 ## [1.1.1] - 2026-12-30
 - Fixed: the preview in the editing form shows the uploaded model, also right after the upload, so its parts can be clicked.
 - Fixed: the quiz statistics group the responses by right part, wrong part and 3D point in all three answer modes.

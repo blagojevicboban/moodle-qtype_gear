@@ -25,11 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_gear';
-$plugin->version   = 2026123005;
+$plugin->version   = 2027010101;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.1.1';
+$plugin->release   = '1.2.0';
 $plugin->dependencies = ['filter_gear' => 2026123005];
 $plugin->source    = 'https://github.com/blagojevicboban/moodle-qtype_gear';
 $plugin->tracker   = 'https://github.com/blagojevicboban/moodle-qtype_gear/issues';

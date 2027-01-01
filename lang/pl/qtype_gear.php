@@ -24,6 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['aihints'] = 'Wskazówki Lab Tutor';
+$string['aihints_desc'] = 'Pozwól studentom prosić Lab Tutor o stopniowe wskazówki w tym pytaniu';
+$string['aihints_help'] = 'Po włączeniu i gdy opcjonalna wtyczka Lab Tutor (local_labtutor) jest aktywna w witrynie, studenci mogą prosić o stopniowe wskazówki bez oglądania rozwiązania.';
 $string['camera'] = 'Początkowy widok kamery';
 $string['camera_help'] = 'Opcjonalna pozycja i cel kamery (px,py,pz,tx,ty,tz). Obróć podgląd i kliknij Użyj bieżącego widoku.';
 $string['chosenpart'] = 'Wybrana część:';

@@ -118,6 +118,15 @@ class qtype_gear_renderer extends qtype_with_combined_feedback_renderer {
      * @return string
      */
     public function formulation_and_controls(question_attempt $qa, question_display_options $options): string {
+        // While the names of the parts are hidden, the tutor does not get them either: its hint would give them away.
+        $hidden = !empty($qa->get_question()->hidepartname);
+        $about = '3D model: ' . $qa->get_question()->model;
+        if (class_exists('\\local_labtutor\\local\\question')) {
+            \local_labtutor\local\question::mount($this->page, $qa, $options, 'gear', [
+                'about' => $hidden ? $about . ' (the names of the parts are hidden from the student)' : $about,
+                'exclude' => $hidden ? ['answer'] : [],
+            ]);
+        }
         $question = $qa->get_question();
         $response = $qa->get_last_qt_data();
         $answer = trim($response['answer'] ?? '');

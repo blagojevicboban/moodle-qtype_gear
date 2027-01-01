@@ -22,6 +22,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['aihints'] = 'Lab Tutor hints';
+$string['aihints_desc'] = 'Allow students to ask Lab Tutor for progressive hints on this question';
+$string['aihints_help'] = 'When enabled and the optional Lab Tutor plugin (local_labtutor) is active on the site, students may ask for progressive hints without seeing the solution.';
 $string['camera'] = 'Starting camera view';
 $string['camera_help'] = 'Optional camera position and target (px,py,pz,tx,ty,tz). Rotate the preview and click Use current view to fill this automatically.';
 $string['chosenpart'] = 'Chosen part:';

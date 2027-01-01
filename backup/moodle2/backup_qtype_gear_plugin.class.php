@@ -47,6 +47,7 @@ class backup_qtype_gear_plugin extends backup_qtype_plugin {
             'correctfeedback', 'correctfeedbackformat',
             'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
             'incorrectfeedback', 'incorrectfeedbackformat',
+            'aihints',
         ]);
         $pluginwrapper->add_child($gear);
 

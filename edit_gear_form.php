@@ -184,6 +184,15 @@ class qtype_gear_edit_form extends question_edit_form {
         $mform->addHelpButton('hidepartname', 'hidepartname', 'qtype_gear');
         $mform->hideIf('hidepartname', 'selectionmode', 'eq', 'point');
 
+        $mform->addElement(
+            'advcheckbox',
+            'aihints',
+            get_string('aihints', 'qtype_gear'),
+            get_string('aihints_desc', 'qtype_gear')
+        );
+        $mform->addHelpButton('aihints', 'aihints', 'qtype_gear');
+        $mform->setDefault('aihints', 0);
+
         $this->add_combined_feedback_fields(false);
         $this->add_interactive_settings();
 

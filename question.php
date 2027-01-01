@@ -82,6 +82,9 @@ class qtype_gear_question extends question_graded_automatically {
     /** @var string Saved initial camera preset "px,py,pz,tx,ty,tz". */
     public $camera = '';
 
+    /** @var int|bool May students ask the Lab Tutor for hints on this question. */
+    public $aihints = 0;
+
     /**
      * Split a list of part names (one per line) into trimmed, non-empty names.
      *

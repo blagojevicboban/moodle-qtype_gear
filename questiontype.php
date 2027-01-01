@@ -45,6 +45,7 @@ class qtype_gear extends question_type {
         return [
             'qtype_gear_options', 'model', 'clip', 'correctparts', 'hidepartname', 'height',
             'selectionmode', 'targetpoint', 'tolerance', 'partaliases', 'camera',
+            'aihints',
         ];
     }
 
@@ -143,6 +144,7 @@ class qtype_gear extends question_type {
         $xml .= "    <hidepartname>{$hide}</hidepartname>\n";
         $xml .= "    <height>{$height}</height>\n";
         $xml .= "    <tolerance>{$tolerance}</tolerance>\n";
+        $xml .= '    <aihints>' . (int) ($question->options->aihints ?? 0) . "</aihints>\n";
         if (!empty($question->id) && !empty($question->contextid)) {
             $fs = get_file_storage();
             $files = $fs->get_area_files(
@@ -183,6 +185,7 @@ class qtype_gear extends question_type {
         $mode = $format->getpath($data, ['#', 'selectionmode', 0, '#'], 'single');
         $imported->selectionmode = in_array($mode, ['single', 'multi', 'point'], true) ? $mode : 'single';
         $imported->hidepartname = (int) $format->getpath($data, ['#', 'hidepartname', 0, '#'], 1);
+        $imported->aihints = (int) $format->getpath($data, ['#', 'aihints', 0, '#'], 0);
         $height = (int) $format->getpath($data, ['#', 'height', 0, '#'], 360);
         $imported->height = ($height >= 200 && $height <= 800) ? $height : 360;
         $tol = (float) $format->getpath($data, ['#', 'tolerance', 0, '#'], 0.25);

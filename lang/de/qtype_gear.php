@@ -24,6 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['aihints'] = 'Lab-Tutor-Hinweise';
+$string['aihints_desc'] = 'Lernenden erlauben, bei dieser Frage schrittweise Hinweise vom Lab Tutor anzufordern';
+$string['aihints_help'] = 'Wenn aktiviert und das optionale Plugin Lab Tutor (local_labtutor) auf der Website aktiv ist, können Lernende schrittweise Hinweise anfordern, ohne die Lösung zu sehen.';
 $string['camera'] = 'Start-Kameraansicht';
 $string['camera_help'] = 'Optionale Kameraposition und Zielpunkt (px,py,pz,tx,ty,tz). Drehen Sie die Vorschau und klicken Sie auf Aktuelle Ansicht verwenden.';
 $string['chosenpart'] = 'Gewähltes Teil:';
